@@ -1,6 +1,7 @@
 """3.0.0: the desktop app. smith.api is tested fully; the window is built for real (hidden) when a screen exists."""
 
 import json
+import os
 import time
 import unittest
 
@@ -253,6 +254,26 @@ class ConvenienceTests(EngineCase):
         def broken(_args):
             raise OSError("no explorer")
         self.assertFalse(api.reveal(str(file), broken)[0])
+
+    def test_the_view_key_ignores_the_clock_but_not_the_news(self):
+        self.tick(some_flags, NOW)
+        first = api.snapshot(self.home, NOW)
+        self.tick(some_flags, NOW + 120)                                # the next look: same findings, a new file
+        second = api.snapshot(self.home, NOW + 120)
+        for screen in ("overview", "flags", "fleet", "controls"):
+            self.assertEqual(api.view_key(first, screen), api.view_key(second, screen), screen)
+
+        def more(c):
+            some_flags(c)
+            c.flag("zapp.down", "Zapp", "critical", "Zapp is not running", "d")
+        self.tick(more, NOW + 240)
+        third = api.snapshot(self.home, NOW + 240)
+        self.assertNotEqual(api.view_key(second, "flags"), api.view_key(third, "flags"))
+        self.assertNotEqual(api.view_key(second, "overview"), api.view_key(third, "overview"))
+        api.accept(self.home, "zapp.down", now=NOW + 250)
+        self.assertNotEqual(api.view_key(third, "flags"), api.view_key(api.snapshot(self.home, NOW + 250), "flags"))
+        make_fix(self)
+        self.assertNotEqual(api.view_key(third, "controls"), api.view_key(api.snapshot(self.home, NOW + 250), "controls"))
 
     def test_arrived_needs_a_first_look_and_skips_quiet_kinds(self):
         self.assertEqual(api.arrived({"ok": False, "flags": []}, {"ok": True, "flags": [{"key": "a", "accepted": False, "level": "critical"}]}), [])
@@ -708,6 +729,28 @@ class WindowTests(EngineCase):
         walk(app.scroll.body)
         self.assertIn("Nothing to show yet", words)
         self.assertNotIn("Nothing to do", words)
+
+    def test_a_routine_look_does_not_rebuild_the_screen(self):
+        self.tick(some_flags, time.time() - 5)
+        app, _window = self.build()
+        app.refresh(force=True)
+        app.show("flags")
+        box = app._search_box
+        os.utime(self.home / "data" / "status.json", (time.time() + 5, time.time() + 5))    # Smith looked again: nothing new
+        app.refresh()
+        self.assertIs(app._search_box, box, "the search box was left alone")
+        self.assertTrue(box.winfo_exists())
+
+        def more(c):
+            some_flags(c)
+            c.flag("zapp.down", "Zapp", "critical", "Zapp is not running", "d")
+        self.tick(more, time.time())
+        app.refresh()
+        self.assertIsNot(app._search_box, box, "real news redraws")
+        app._drawn_at -= 700                                                               # ten minutes later the ages catch up
+        box = app._search_box
+        app.refresh()
+        self.assertIsNot(app._search_box, box)
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

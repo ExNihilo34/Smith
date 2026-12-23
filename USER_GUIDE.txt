@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.8.0
+                                Version 3.9.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -492,6 +492,9 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
     can read (when, who, what), newest first. The raw file is one click
     away ("Open the full log"). Scheduled tasks that start inside the
     fleet folder are recognised as fleet tasks.
+  * 3.8.0 and 3.9.0: everything fits the smallest window size, and the
+    screen no longer redraws every 2 minutes (it did, and threw you out
+    of the search box). It redraws when something really changed.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES

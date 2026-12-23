@@ -107,6 +107,7 @@ def snapshot(home, now: float | None = None) -> dict:
         "messages_today": int(status.get("messages_today") or 0),
         "messages_waiting": int(status.get("messages_waiting") or 0),
         "looks_total": int(status.get("looks_total") or 0),
+        "fixes_changed": util.mtime(store.path("data", "fixes.jsonl")),
         "fingerprint": (util.mtime(store.path("data", "status.json")), util.mtime(store.path("data", "triage.json")),
                         store.exists("PAUSED")),
     }
@@ -381,6 +382,28 @@ def reveal(path: str, run=None) -> tuple[bool, str]:
     gone = kind == "open" and Path(where) != Path(path)
     return True, ("That file is gone; opened the nearest folder that is still there." if gone
                   else "Opened in File Explorer.")
+
+
+def view_key(snap: dict, screen: str) -> tuple:
+    """Everything `screen` shows that does not change just because time passed.
+
+    Smith writes its status file every 2 minutes. Redrawing a screen each time made it flicker and threw the owner
+    out of the search box, so the app redraws only when this key changes."""
+    base = (snap["ok"], snap["paused"], snap["stale"], snap["watch_only"], snap["version"])
+    flags = tuple((f["key"], f["level"], f["accepted"], f["title"], f.get("count"), f.get("detail"), f.get("where"),
+                   f.get("accepted_words")) for f in snap["flags"])
+    agents = tuple((a["name"], a["state"], a["version"]) for a in snap["agents"])
+    if screen == "overview":
+        return base + (snap["score"].get("value"), flags, agents, tuple(d.get("key") for d in snap["do_next"]),
+                       snap["discord"], snap["messages_today"])
+    if screen == "flags":
+        return base + (flags,)
+    if screen == "fleet":
+        return base + (tuple((a["name"], a["state"], a["version"], a["words"]) for a in snap["agents"]),
+                       tuple((f["name"], f["state"], f["words"]) for f in snap["pc"]["facts"]))
+    if screen == "controls":
+        return base + (snap["mode"], snap["fixes_changed"])
+    return base + (snap["fingerprint"],)            # Activity and About show running counts: redraw at every look
 
 
 def arrived(before: dict, after: dict) -> list[dict]:

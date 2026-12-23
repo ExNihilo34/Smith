@@ -87,6 +87,7 @@ class App:
             self.prefs.get("screen") if self.prefs.get("screen") in names else "overview"
         self.flag_filter = "open"
         self.search = ""
+        self._drawn_key, self._drawn_at = None, 0.0
         self._ring_from = 0                 # the score ring sweeps up from zero when the app opens
         self._last_score = None
         self.cursor = None                  # the flag the arrow keys are on
@@ -233,10 +234,20 @@ class App:
         self.fresh = api.new_since(snap["flags"], self.prefs.get("seen_ts"))
         if arrived:
             self.announce(arrived)
-        if changed or force:
+        # Redraw only when what this screen shows really changed (not at every look), and let the "open 3 hours"
+        # words catch up every 10 minutes unless the owner is typing.
+        key = api.view_key(snap, self.screen)
+        aged = time.time() - self._drawn_at > 600 and not self._typing()
+        if force or key != self._drawn_key or aged:
             self._render(keep_scroll=True)
         else:
             self._chrome()
+
+    def _typing(self) -> bool:
+        try:
+            return isinstance(self.root.focus_get(), tk.Entry)
+        except (KeyError, tk.TclError):
+            return False
 
     def announce(self, arrived: list):
         """A flag opened while the app was open: say so, and flash the taskbar button if the window is not in front."""
@@ -272,6 +283,8 @@ class App:
 
     def _render(self, keep_scroll: bool = False):
         pos = self.scroll.canvas.yview()[0] if keep_scroll else 0.0
+        typing = keep_scroll and self.screen == "flags" and self._typing()
+        self._drawn_key, self._drawn_at = api.view_key(self.snap, self.screen), time.time()
         for child in self.scroll.body.winfo_children():
             child.destroy()
         for child in self._actions.winfo_children():
@@ -283,6 +296,9 @@ class App:
         tk.Frame(self.scroll.body, bg=ui.BG, height=px(20)).pack()
         self.root.update_idletasks()
         self.scroll.canvas.yview_moveto(pos)
+        if typing:                                   # the search box was rebuilt under the owner's fingers: give it back
+            self._search_box.entry.focus_set()
+            self._search_box.entry.icursor("end")
 
     def _wheel(self, event):
         if isinstance(event.widget, tk.Text):
@@ -393,8 +409,7 @@ class App:
         chips.pack(fill="x", pady=(px(12), 0))
         mode_color = ui.ACCENT if s["watch_only"] else ui.LEVEL["warning"]
         for text, col in ((("Watch-only" if s["watch_only"] else "Fixing on"), mode_color),
-                          ("Discord connected" if "set up" in s["discord"].lower() else "Discord off", ui.LEVEL["info"]),
-                          (f"Looked {s['looked_words']}", ui.MUTED)):
+                          ("Discord connected" if "set up" in s["discord"].lower() else "Discord off", ui.LEVEL["info"])):
             chips.add(ui.Chip(chips, text, col))
         if self.fresh:
             chips.add(ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT))

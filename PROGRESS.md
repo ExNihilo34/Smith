@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.8.0** (run 9). Installed on this PC: see "Installed" below.
+**3.9.0** (run 10). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -111,6 +111,14 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Before Smith's first look the Overview said "Nothing to do". It now says "Nothing to show yet".
 - Tests: 2 more.
 
+### Run 10: v3.9.0 (no more redraw every 2 minutes)
+- Found by reading the refresh code: the app compared the status file's time stamp, which changes at every look,
+  so every 2 minutes the open screen was torn down and rebuilt. That flickered and threw the keyboard out of the
+  search box mid-word. New `api.view_key(snapshot, screen)`: a screen is redrawn only when what it shows changed
+  (ages catch up every 10 minutes, never while typing; the search box gets the keyboard back after a redraw).
+- The "Looked x ago" chip left the Overview; the same words tick live at the bottom left.
+- Tests: 2 more.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -122,15 +130,18 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.3.0 | 536 | see Installed |
 | 3.4.0 | 540 | see Installed |
 | 3.5.0 | 545 | see Installed |
-| 3.6.0 | 549 | see Installed |
+| 3.6.0 | 548 | OK (installer run) |
 | 3.7.0 | 554 | see Installed |
 | 3.8.0 | 556 | see Installed |
+| 3.9.0 | 558 | see Installed |
 
 ## Installed
 
 - 3.0.0: stopped by the installer's self-test gate at 01:34 (missing data files). Nothing changed.
 - 3.2.0: installed 01:47, reported in at 01:47:16. Backup `C:\AI Agent\backups\Smith\Smith_v2.0.0_before_3.2.0_2026-12-23_0147.zip`.
-  `data\state.json` went from 1,261 KB to 109 KB at the first look.
+  `data\state.json` went from 1,261 KB to 109 KB at the first look. The installed app was started with
+  `open_smith.bat`: window in 1.6 s, a second start opened no second window, closing saved the window place.
+- 3.6.0: installed, reported in at 01:56:13. The "This PC" list filled at the first look (all eight in order).
 
 ## Open problems
 
