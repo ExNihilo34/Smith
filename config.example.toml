@@ -1,0 +1,119 @@
+# Smith settings. Lines starting with # are notes. To change a number,
+# remove the # in front of that line and change the number, then save.
+# Smith reads this file at every look (every 2 minutes). If you make a
+# typing mistake Smith keeps working with its built-in numbers and tells you.
+#
+# Smith starts WATCH-ONLY: it flags problems and changes nothing. The [fixing]
+# section at the bottom is the only place that lets it fix things (or use
+# fix_mode_smith.bat, which changes that line for you). Nothing in this file can
+# make Smith trade, approve, restart an agent or touch the Robinhood token.
+
+fleet_folder = 'C:\AI Agent'
+
+[alerts]
+# Which kinds of flags are posted straight away. "info" items only appear in
+# the daily summary.
+# post_levels = ["critical", "warning"]
+# A critical flag that stays open is repeated this often (hours). 0 = never.
+# repeat_critical_hours = 6
+# The most messages Smith will ever post in one day. Extra ones wait.
+# max_messages_per_day = 40
+# The daily summary and the hour (PC time) after which it is sent.
+# daily_summary = true
+# daily_summary_hour = 8
+# Say "cleared" when a problem goes away.
+# post_cleared = true
+
+[heartbeat]
+# Seconds without a sign of life before Smith speaks. Claudia already says
+# "not responding" in #claudia after 5 minutes, so Smith waits longer.
+# warn_after_s = 900
+# For Zapp and Meowth (real money) it becomes critical after this long.
+# critical_after_s = 2700
+# claudia_warn_after_s = 300
+# morpheus_warn_after_s = 1800
+
+[zapp]
+# enabled = false            # remove the # to stop watching Zapp
+# errors_warn = 3            # errors in a row in Zapp's loop: warning
+# errors_critical = 5        #                              : critical
+# same_coin_buys_per_hour = 4
+# buys_per_day_warn = 20
+# log_errors_per_hour = 10
+
+[meowth]
+# enabled = false
+# needs_attention_critical_s = 3600   # NEEDS_ATTENTION left this long: critical
+# orders_per_day_warn = 20
+# equity_unexplained_usd = 25.0       # account value moved by more than this
+# equity_unexplained_pct = 8.0        # AND this percent, with no deposit to explain it
+# chat_month_warn_usd = 4.0
+
+[shared]
+# enabled = false
+# chat_day_warn_usd = 1.0             # the fleet's shared chat budget is $2 a day
+# chat_day_critical_usd = 1.8
+
+[claudia]
+# enabled = false
+# log_errors_per_hour = 5
+# call_cost_warn_usd = 0.25
+
+[nines]
+# enabled = false
+
+[key]
+# enabled = false
+# day_cost_warn_usd = 0.05
+# day_cost_critical_usd = 0.5
+
+[morpheus]
+# enabled = false
+
+[security]
+# enabled = false            # remove the # to switch the security watch off
+# How often (minutes) Smith searches the fleet folder for stray key copies.
+# scan_minutes = 10
+# How often (hours) Smith asks Windows about Defender, the firewall and Tailscale.
+# system_check_hours = 6
+# Virus definitions older than this many days: warning.
+# defender_signature_days = 7
+# Folders whose key files are needed (live homes and rollback targets). Smith
+# never treats their key files as strays. Add a folder name here to protect it.
+# protected = ["Key_v1.0.0", "NineS_v1.4.0", "Key_v2.1.0"]
+# Extra startup files to fingerprint (Smith already finds the ones Windows tasks start).
+# startup_files = ['C:\AI Agent\Example\start.bat']
+
+[fixing]
+# true  = WATCH-ONLY: Smith flags problems and changes nothing (the default).
+# false = Smith also fixes the kinds of problem switched on below by itself,
+#         saves a before-copy first, and tells you in Discord how to undo it.
+watch_only = true
+# The most fixes Smith may make in one day. Extra ones are only flagged.
+# max_fixes_per_day = 10
+# Each kind of fix can be switched off on its own (remove the # and write false):
+# stray_keys = true          # copies of key files in _to_delete folders and loose zips -> quarantine
+# startup_scripts = true     # a changed startup script -> the copy you last approved is put back
+# helper_scripts = true      # old one-off _claude_ helper scripts in Guides -> archived
+# Minutes a changed startup script is left alone (time for you to approve it) before it is put back.
+# startup_restore_after_minutes = 30
+# Helper scripts younger than this many days are left alone.
+# helper_min_age_days = 14
+
+[voice]
+# How Smith speaks (new in 1.1.0). style = "agent_smith" (in the manner of Agent Smith from The Matrix)
+# or "plain" (Smith 1.0.0's plain wording). The facts in alerts are the same either way.
+style = "agent_smith"
+# How Smith addresses you, for example "Mr. <your surname>" or "Sir".
+owner_address = "Sir"
+
+[rooms]
+# Written by setup_rooms_smith.bat. Ids are not secret; the bot token and the Anthropic key are in
+# Windows Credential Manager. Set enabled = false to take Smith out of the rooms.
+enabled = true
+bot_id = ""
+owner_id = ""
+break_room_channel_id = ""
+peers = ""
+daily_cap_usd = 0.30
+model = "claude-opus-5-5"

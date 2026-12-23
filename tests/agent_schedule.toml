@@ -1,0 +1,42 @@
+# When each agent is MEANT to be running.
+#
+# Smith and Claudia both read this file (Smith 1.1.2 and later, Claudia 3.3.1
+# and later). They use it to stay quiet while an agent is off on purpose, and
+# to speak up when an agent should be on but is not.
+#
+# Times are the PC's own clock, 24-hour style: "21:00" is 9 PM.
+# An agent that is NOT listed here is expected to run all the time.
+# If this file goes missing or has a mistake, the watchers simply go back to
+# expecting every agent all the time (and Smith says which line it ignored).
+#
+# Changing this file does NOT change when Windows starts the agents. Those
+# start times live in Task Scheduler. If you change one, change both.
+#
+# What you can write in a section:
+#   on = ["09:00-09:30", "21:00-21:30"]  runs only inside these windows
+#   start_minutes = 5                    minutes it may take to start (default 5;
+#                                        only together with on or runs_at)
+#   days = ["mon","tue","wed","thu","fri"]  only on these days (optional;
+#                                        only together with on or runs_at)
+#   every_minutes = 10                   Windows starts it every 10 minutes
+#   allow_minutes = 20                   extra minutes before "gone quiet" (default 10;
+#                                        only together with every_minutes)
+#   runs_at = ["09:00", "21:00"]         a quick one-off run at these times
+
+version = 1
+
+# Key, the kitchen bot: Windows starts it at 9:00 AM and 9:00 PM and the task
+# "Stop Key and Smith Rooms" stops it at 9:30.
+[Key]
+on = ["09:00-09:30", "21:00-21:30"]
+
+# Smith's chat seat in Discord (#break_room / #meeting_room). Smith's own
+# 2-minute security look is NOT listed: it runs all the time.
+["Smith Rooms"]
+on = ["09:00-09:30", "21:00-21:30"]
+
+# Morpheus, the practice options bot: Windows starts a quick look every 10
+# minutes. 10 + 20 = 30 minutes without a heartbeat counts as "gone quiet".
+[Morpheus]
+every_minutes = 10
+allow_minutes = 20

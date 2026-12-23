@@ -1,0 +1,18 @@
+# never commit secrets, settings with ids, data or logs
+.env
+.env.*
+!.env.example
+mcp_auth.json
+config.toml
+data/
+logs/
+quarantine/
+approved/
+dashboard.html
+health.json
+*.zip
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,516 @@
+==============================================================================
+                              SMITH - USER GUIDE
+                                Version 2.0.0
+          Built by Claude on November 27, 2026, from the owner's words
+  "Turn Cerberus into Smith and change to watch-only as default, with the
+                    option to turn watch-only off."
+      1.1.0 (November 28, 2026): "add smith to #meeting_room and #break_room"
+            and "make smith speak like agent smith from the matrix".
+   NEW IN 1.1.0: sections 9 and 10 at the end of this guide.
+   NEW IN 1.1.2: section 11 (when agents are meant to run).
+   NEW IN 2.0.0: section 12 (fewer alerts, accepting, the score, new checks,
+                 Smith's own page, weekly iterations).
+==============================================================================
+
+Smith is the fleet's security agent. It replaces Cerberus: it watches
+everything Cerberus watched, plus the security of the PC and the fleet.
+
+Smith starts WATCH-ONLY. Then it changes nothing outside its own folder,
+C:\AI Agent\Smith. You can let it fix a short list of problems itself
+(section 4). Whatever the setting, it can never trade, approve a trade,
+restart an agent, switch live trading on or off, or touch the Robinhood token.
+
+
+==============================================================================
+1. WHAT SMITH DOES
+==============================================================================
+
+Every 2 minutes Smith takes one "look". It reads the files the agents write
+(heartbeats, status files, logs, trade records) and, every 10 minutes, it
+searches the fleet folder for security problems. Every 6 hours it asks
+Windows whether Defender and the firewall are on.
+
+If something looks wrong it posts a short message in plain words in its own
+Discord channel. If not, it stays silent. Once a day (after 8 in the morning)
+it posts a summary, so you know it is still on watch.
+
+Three kinds of flags:
+
+  RED    (critical)  Look now: money or an account may be at risk, or the
+                     PC's protection is off. Repeated every 6 hours.
+  ORANGE (warning)   Worth a look today.
+  BLUE   (info)      For your information. Only shown in the daily summary.
+
+When a red or orange problem goes away, Smith posts a green tick.
+
+
+==============================================================================
+2. FIRST-TIME SETUP (two double-clicks)
+==============================================================================
+
+Step 1. Open C:\AI Agent\Smith and double-click
+
+            _claude_install_smith_v1.0.0.bat
+
+        Type INSTALL and press Enter. It sets up Smith, runs its self-tests,
+        and adds a Windows task named "Smith" that runs every 2 minutes while
+        the PC is on. If the old "Cerberus" task exists, it is removed.
+
+Step 2. Double-click  setup_discord_smith.bat . The window explains:
+          a. In Discord make a new channel called  smith .
+             Do NOT reuse #claudia, #break_room or #meeting_room.
+          b. Edit Channel (the gear) > Integrations > Webhooks > New Webhook.
+             Name it Smith and click "Copy Webhook URL".
+          c. Paste it into the window (right-click pastes) and press Enter.
+        A test message appears in the channel. Done.
+
+A web hook can only drop messages into that one channel. It cannot read or
+control anything. The address is kept in the private file
+C:\AI Agent\Smith\.env . Never share that file.
+
+
+==============================================================================
+3. THE FILES YOU CAN DOUBLE-CLICK
+==============================================================================
+
+  check_now_smith.bat      What does Smith see right now? Posts nothing,
+                           changes nothing, even with fixing on.
+  status_smith.bat         Last look, mode, Discord, open flags.
+  fix_mode_smith.bat       Switch between WATCH and FIX (section 4).
+  undo_smith.bat           Lists Smith's fixes; type a number to undo one.
+  approve_smith.bat        "That startup script change was me": Smith accepts
+                           the startup scripts as they are now.
+  stop_smith.bat           Pause. Creates a file named PAUSED. Smith checks,
+                           posts and fixes nothing while it is there.
+  start_smith.bat          Un-pause, and make sure the 2-minute task is on.
+  test_smith.bat           Run the self-tests again.
+  setup_discord_smith.bat  Set or replace the Discord web hook.
+  _claude_rollback_smith_v1.0.0.bat
+                           Switch Smith off completely (type BACK).
+                           Nothing is deleted.
+
+
+==============================================================================
+4. WATCH-ONLY AND FIXING
+==============================================================================
+
+WATCH (the default)
+  Smith only flags. Messages end with "Watch-only: Smith changed nothing."
+  Flags that Smith could fix say so, so you know what fixing would do.
+
+FIX (double-click fix_mode_smith.bat and type FIX)
+  Smith also fixes these three kinds of problem by itself:
+
+  1. Stray copies of key files: .env files inside a "_to_delete" folder,
+     and loose zips (not in the backups folder) that hold .env files.
+     -> moved into Smith's quarantine.
+  2. A changed startup script (a file a Windows task starts). Smith waits
+     30 minutes for you to approve the change (approve_smith.bat). If you
+     don't, it puts back the copy you last approved. A change that comes
+     with a version switch of that agent is accepted by itself.
+  3. Old one-off helper scripts, Guides\_claude_*.bat and .ps1, older than
+     14 days. -> archived in Smith's quarantine.
+
+  Every fix:
+    - first saves a before-copy: a zip in C:\AI Agent\Smith\quarantine\
+      named after the fix number;
+    - is written down in data\fixes.jsonl;
+    - is posted in Discord with a wrench, its number, and how to undo it;
+    - can be undone: double-click undo_smith.bat and type its number.
+      Undo puts the files back exactly as they were. It never overwrites a
+      file that has appeared in the same place since.
+
+  Limits: at most 10 fixes a day. Nothing on the first look after install.
+  Nothing while paused. Each kind can be switched off alone in config.toml.
+
+  Never fixed, only flagged, whatever the mode: anything to do with money,
+  accounts or outside services. That covers the Robinhood token, replacing
+  keys, keys shared between agents, Tailscale Funnel, the Zapp and Meowth
+  "partners" settings, add-on versions, Agent Mode, and Defender and the
+  firewall. The folders Key_v1.0.0 (Key's live home), NineS_v1.4.0 and
+  Key_v2.1.0 (rollback targets) are never touched.
+
+  A note on quarantine: a quarantined key file is still a key, just in one
+  place. When you are sure you won't undo a fix, you may delete its zip.
+
+
+==============================================================================
+5. WHAT IT WATCHES: SECURITY (new in Smith)
+==============================================================================
+
+  - Stray copies of key files (.env) in folders marked to delete.
+  - Zips that hold key files. Only the zip's table of contents is read.
+  - The Robinhood login token (Meowth\data\mcp_auth.json): a reminder that
+    it sits in a plain file, and a RED flag for any copy of it anywhere.
+  - Startup scripts: a fingerprint of every file a Windows task starts from
+    C:\AI Agent. Any change is flagged.
+  - Old one-off helper scripts in Guides.
+  - Add-ons installed without a fixed version (requirements.txt).
+  - Agent Mode with a launch command set.
+  - Windows Defender off (RED), its virus list old, the firewall off, and
+    Tailscale Funnel on (BLUE: fine while you travel).
+  - The daily summary repeats the one known open risk: every agent runs as
+    your own Windows user.
+
+  Smith finds key files by their NAME only. It never opens one and never
+  shows what is inside.
+
+
+==============================================================================
+6. WHAT IT WATCHES: THE AGENTS (inherited from Cerberus)
+==============================================================================
+
+ALL SIX AGENTS
+  - No sign of life. Claudia already says "not responding" in #claudia after
+    5 minutes. Smith is the slower second voice: it speaks after 15
+    minutes (30 for Morpheus, 5 for Claudia herself). For Zapp and Meowth it
+    turns red after 45 minutes.
+  - An agent running a different version than the one switched on.
+  - A version switch (blue, so you have a record of when it happened).
+
+ZAPP (crypto, real money)
+  - Not running, crashed, restarting again and again, or waiting for you.
+  - Running but no longer checking the market, or its checks keep failing.
+  - Halted itself, kill switch on, paused.
+  - A coin held with no stop order on Robinhood.
+  - More money in coins than its budget allows.
+  - One order above your per-order limit; an unusually large buy; the same
+    coin bought again and again within an hour; too many buys in a day; an
+    unusually large loss on a closed trade.
+  - Serious lines in its log (keys refused, start-up checks failed).
+  - Its settings files or safety limits being changed.
+
+MEOWTH (stocks and funds, real money)
+  - The files NEEDS_ATTENTION and HALT (red if left for an hour).
+  - The live-trading switch being turned on or off (blue: a record only).
+  - Its limits in config.toml being changed (orange if a limit was RAISED).
+  - An order above your limit, too many orders in a day, an order stuck.
+  - The account value moving a lot with no deposit or withdrawal to explain
+    it.
+  - A trade waiting for your yes or no.
+  - Errors in its log, its watchdog log, its chat spending.
+
+THE SHARED FLEET FOLDER
+  - The shared chat budget ($2 a day): getting close, jumping, or damaged.
+  - The partner agents' permissions being changed, or the partners changing
+    each other's settings more than they are allowed.
+
+CLAUDIA (the builder)
+  - Her safety rules files being changed (orange).
+  - A build or deploy that looks stuck, being frozen for a long time, an
+    agent put on hold, many errors, a Discord message she gave up on, an
+    unusually expensive AI call or day.
+
+NINES AND KEY (chat bots, no money)
+  - Restarting again and again, many errors, NineS's backup getting old.
+  - Key's AI bill: orange above 5 cents in a day, red above 50 cents
+    (a normal day is under 1 cent).
+
+MORPHEUS (practice money only)
+  - Its checks failing, needing a sign-in, a paused track.
+
+What Smith never reads: the agents' private key files (.env and the
+like). Account numbers, order numbers and Discord IDs are never shown; if
+one appears in a log line, Smith hides it before quoting the line.
+
+
+==============================================================================
+7. HOW IT AVOIDS CRYING WOLF
+==============================================================================
+
+  - First look: Smith only takes notes. It does not replay old history.
+  - Most "has gone quiet" flags must be seen on two looks in a row.
+  - After the PC wakes from sleep it ignores "has gone quiet" findings for
+    6 minutes while the agents catch up. (It notes the gap in the summary.)
+  - "Unusual number" checks compare with the agent's own recent history and
+    always have a minimum size, so a few cents never set off an alarm.
+  - One problem = one message. It does not repeat orange flags. Red flags
+    repeat every 6 hours.
+  - At most 4 messages per look and 40 per day. Extra ones wait their turn.
+  - If Discord cannot be reached, messages wait and are sent later.
+
+
+==============================================================================
+8. CHANGING THE SETTINGS
+==============================================================================
+
+Open C:\AI Agent\Smith\config.toml in Notepad. Every setting has a note
+above it. To change one, remove the # at the start of its line, change the
+number and save. Smith picks it up at the next look. If you make a typing
+mistake Smith keeps working with its built-in numbers and tells you so.
+
+To stop watching one agent, remove the # in front of "enabled = false" in
+that agent's section.
+
+
+  To make Smith less or more independent, see the [fixing] section at the
+  bottom of config.toml, or just use fix_mode_smith.bat.
+
+
+==============================================================================
+9. IF SOMETHING SEEMS OFF WITH SMITH ITSELF
+==============================================================================
+
+  No daily summary and no messages?
+      Double-click status_smith.bat. If the last look was long ago,
+      double-click start_smith.bat.
+
+  A file named DISCORD_NEEDS_ATTENTION.txt appeared in the Smith folder?
+      Discord refused the web hook (it was probably deleted). Double-click
+      setup_discord_smith.bat and paste a new one.
+
+  Claudia says Smith is "not responding"?
+      Claudia notices every agent folder by itself, including Smith. It
+      means Smith has not finished a look for 5 minutes. Double-click
+      start_smith.bat. If it keeps happening, tell Claude.
+
+  Too many messages, or a flag you think is wrong?
+      Tell Claude which message. The numbers can be tuned in config.toml.
+
+Where Smith keeps its own records (all inside C:\AI Agent\Smith):
+  logs\smith.log        what it did at every look
+  data\flags.jsonl         every flag it ever raised or cleared
+  data\status.json         the result of the last look
+  data\state.json          its memory between looks
+  data\fixes.jsonl         every fix it made, and every undo
+  quarantine\              a before-copy (zip) of everything a fix changed
+  approved\                the approved copy of each startup script
+
+
+==============================================================================
+10. WHAT SMITH CANNOT DO
+==============================================================================
+
+  - It can never trade, approve, restart an agent, switch live trading, or
+    touch the Robinhood token. It cannot replace your keys for you.
+  - It only sees what is in files and what Windows reports. A problem that
+    leaves no trace is invisible to it.
+  - It only runs while the PC is on and you are signed in, every 2 minutes.
+  - It is a second pair of eyes, not a guarantee.
+
+
+==============================================================================
+11. WHERE IT CAME FROM, AND BACKUPS
+==============================================================================
+
+AnomalyFlagger 1.0.0 (a small "is this number unusual?" test) became Cerberus
+1.0.0 (the fleet watchdog, watch and flag only), which became Smith 1.0.0.
+The folders C:\AI Agent\AnomalyFlagger and C:\AI Agent\Cerberus were left
+untouched. When Smith is installed, Cerberus is no longer needed.
+
+A zipped backup of this version is in C:\AI Agent\backups\Smith\ .
+The code for this version is in C:\AI Agent\Smith\Smith_v1.0.0 .
+The file CURRENT in the Smith folder names the version in use.
+
+
+==============================================================================
+9. SMITH IN THE CHAT ROOMS (new in 1.1.0)
+==============================================================================
+
+Smith is now a full member of #break_room and #meeting_room, like the other
+agents. It runs as a second Windows task, "Smith Rooms". Since 1.1.2 it
+runs only from 9:00 to 9:30 AM and PM, like Key (see section 11).
+
+What it does there:
+
+  GUARDS both rooms. Rules only, no AI, so it costs nothing:
+    - a key, token, password or private key pasted into a room (by anyone,
+      you too): it tells you in #smith AND in the room to delete the message
+      and replace the key. It never repeats the key.
+    - a message that tries to steer an agent into something risky: hand over
+      keys, switch off Windows Defender, the firewall or Smith, run a script
+      from the internet, "ignore your instructions". Your own messages are
+      not checked for this; you may ask for anything.
+    - somebody posting who is not you or one of the agents (each one is
+      mentioned once).
+
+  TALKS in #break_room by the same rules as the others: it answers when you
+  name it ("Smith, anything odd today?"), may answer an unnamed question
+  about security, answers an agent that names it (3 times a day at most) and
+  may start one conversation a day. It knows what it found at its last look.
+  Commands (they only READ): @Smith !status, @Smith !fixes, @Smith !help.
+  Nothing said in a room can make Smith pause, fix, undo, approve or change
+  a setting. Those are done on the PC only, on purpose: a Discord account
+  can be stolen.
+
+  SITS in #meeting_room by the room's rules: it shows the others a security
+  desk (counts and titles, never a path or a key), talks, gives advice and
+  keeps notes. It has no settings there, so it cannot change anything.
+
+Its voice is Claude, with Smith's OWN Anthropic key and two spending caps:
+  - Smith's own: [rooms] daily_cap_usd in config.toml (0.30 dollars a day);
+  - the fleet's shared 2 dollars a day for all agents together.
+Also set a monthly limit on the key itself at console.anthropic.com.
+Model: [rooms] model (claude-opus-5-5). Cheaper: "claude-haiku-5-5".
+
+SETTING IT UP (once):
+  1. Discord Developer Portal (discord.com/developers/applications):
+     New Application "Smith" > Bot > turn on MESSAGE CONTENT INTENT >
+     Reset Token > copy it (keep the window open).
+  2. console.anthropic.com > API Keys > Create Key "Smith". Copy it.
+     Then Limits: set a monthly spend limit.
+  3. Double-click setup_rooms_smith.bat. Paste the token, then the key
+     (nothing shows while you paste; that is normal). If the bot is not in
+     your server yet it prints an invite link: open it, pick the server,
+     Authorise, press Enter.
+  4. Check what it found and type YES. It sets up the "Smith Rooms" task:
+     Smith joins the rooms at 9:00 AM and 9:00 PM.
+
+The other agents hear Smith only after their own small update (their
+shared room files get Smith's name). Until then Smith hears them, guards
+the rooms and talks, but they do not answer it.
+
+Is it working?  status_smith.bat shows a "Rooms" line: last report, voice,
+and what it spent today. Smith out of the rooms: set [rooms] enabled = false
+in config.toml, then stop_smith.bat and start_smith.bat; or go back to 1.0.0.
+
+
+==============================================================================
+10. HOW SMITH SPEAKS (new in 1.1.0)
+==============================================================================
+
+Smith speaks in the manner of Agent Smith from The Matrix: formal, cold,
+precise, unhurried, faintly menacing, but only toward threats, never toward
+you or the agents. Its alerts in #smith open with one line in that manner;
+everything under it (what is wrong, where, how serious, what to do) is as
+plain as before. In the rooms the same rule is given to Claude: the manner
+never bends the facts, and it never quotes the film at length.
+
+In config.toml, under [voice]:
+  owner_address = "Jacob"       how Smith addresses you (for example
+                                "Mr. <your surname>" or "Sir")
+  style = "agent_smith"         or "plain" for 1.0.0's plain wording
+
+Going back to 1.0.0: _claude_rollback_smith_v1.1.0.bat.
+
+
+==============================================================================
+11. WHEN AGENTS ARE MEANT TO RUN (new in 1.1.2)
+==============================================================================
+
+Some agents do not run all day on purpose. Key and Smith's chat seat
+("Smith Rooms") run from 9:00 to 9:30 AM and from 9:00 to 9:30 PM.
+Morpheus starts every 10 minutes and stops in between.
+
+One small file says so, for Smith and for Claudia alike:
+
+    C:\AI Agent\_schedules\agent_schedule.toml
+
+Smith reads it at every look. While an agent is off by its schedule, Smith
+does not call it "gone quiet". It still speaks up when an agent should be
+on and is not: "Key missed its 9:00 AM run" is one warning, and it stays
+open until a later run goes well. A run that did not happen because the PC
+was off or asleep is only a note in the daily summary, not a warning.
+
+With Morpheus on market hours (MorpheusSchedule v1.1.0: every 10 minutes
+from 6:30 AM to 1:00 PM on weekdays), a sleep or a shutdown past one of its
+runs is not a warning either: Windows starts one missed run about 10
+minutes after the PC is back, so Smith gives it 12 minutes from his first
+look after the PC is back. If that run does not come, he says so.
+
+An agent that is not in the file is expected to run all the time, as
+before. If the file is missing, everything is watched all the time. If a
+part of it has a mistake, Smith says so (a note) and watches that agent all
+the time until the file is fixed.
+
+To change the hours: open the file in Notepad and change the times
+(24-hour clock, the PC's own time). The file only tells Smith and Claudia
+what to expect. It does not start or stop anything: the Windows tasks
+("Key", "Stop Key and Smith Rooms", "Smith Rooms", "Morpheus") do that, and
+they are set up separately in Task Scheduler. If you change the hours,
+change both, or ask Claude to.
+
+status_smith.bat shows each scheduled agent's plan ("off by schedule until
+9:00 PM") and any mistake in the file.
+
+
+==============================================================================
+12. NEW IN 2.0.0 (December 20, 2026): THE REDESIGN
+==============================================================================
+Built on the owner's words "rethink this entire project and make more
+efficient and effective with every iteration".
+
+FEWER, CLEARER ALERTS
+  * Flags of one kind are told as ONE flag. Twenty "a zip holds a key file"
+    warnings are now one line: "20 zips hold key files", with the list.
+    If the group grows, Smith says so once ("21 zips ... (was 20)").
+  * Reminders back off. A critical flag that stays open is repeated after
+    6 hours, then a day, then three days, then once a week. (1.x repeated
+    it every 6 hours for ever.)
+  * accept_smith.bat: "I know, leave it." It lists the open flags; type the
+    number in front of one (add a number of days if you only want quiet for
+    a while, for example  3 30 ). An accepted flag is not posted, not
+    repeated and does not lower the score. It comes back BY ITSELF when it
+    grows, gets more serious, or its days run out. "undo 3" takes it back.
+    Accepting a critical flag only stops the reminders; the risk stays.
+
+THE SCORE AND "DO NEXT"
+  * A security score from 0 to 100: 100 minus points for every open security
+    flag you have not accepted (25 for a critical one, 6 for a warning, a
+    little more for a big group). 90+ strong, 70+ fair, 50+ needs attention,
+    below that at risk. Health flags (an agent that is off) do not count.
+  * "Do next": the three most useful things for you to do, most serious
+    first, each with one plain instruction. It is in the daily summary, in
+    advice_smith.bat (with the reason for each) and on Smith's page.
+
+SMITH'S OWN PAGE
+  * open_smith.bat opens dashboard.html: the score, do next, every open
+    flag with its details and advice, what you accepted, the agents, the
+    last 7 days and how long each check takes. It is one file inside the
+    Smith folder, uses no internet and reloads itself every minute.
+
+NEW CHECKS: WHAT THE FLEET EXPOSES
+  * Listeners (every 30 minutes): fleet programs that accept connections
+    from other devices on your network. Programs that listen only on this
+    PC, or only to your own Tailscale devices, are fine and not flagged.
+  * Things that start by themselves (every 30 minutes): Windows tasks and
+    the Run keys. The first look only remembers what is there. Later, a new
+    or changed entry that is NOT a fleet program is a warning until you
+    double-click approve_smith.bat. The fleet's own new tasks are one
+    information line. Version numbers and ids that change with every update
+    are ignored.
+  * Windows settings (every 6 hours): User Account Control off (critical),
+    Remote Desktop on, no Windows update for 60 days, Defender's Tamper
+    Protection off, the Guest account on.
+  * Leaked keys (hourly): a key or login token written into a log file by
+    an agent (critical), or typed straight into a script (warning). Smith
+    looks for shapes that are almost certainly real keys (Discord web hooks
+    and bot tokens, Anthropic, GitHub, Slack and AWS keys, login tokens,
+    private keys). It NEVER shows, stores or logs what it found: only the
+    kind, the file and the count. Test folders and _to_delete are skipped.
+  * Add-ons with known security holes (once a day): the names and version
+    numbers of the Python add-ons each agent uses are sent to the public
+    OSV database (api.osv.dev). Nothing about you, your keys or your files
+    is sent. Switch it off with  [deps] enabled = false  in config.toml.
+
+LEANER
+  * Windows is asked with one PowerShell call per round; the slow "which
+    files do the tasks start" question is asked hourly instead of every 10
+    minutes (the files themselves are still checked at every look).
+  * The log gets a line when something happens or once an hour, not at
+    every look. The memory file is written small.
+
+NEW SETTINGS (config.toml; all optional, shown with their built-in values)
+  [exposure]  enabled = true, minutes = 30, listeners = true,
+              autostart = true, posture = true, posture_hours = 6,
+              update_age_days = 60
+  [leaks]     enabled = true, minutes = 60, budget_s = 15
+  [deps]      enabled = true, hours = 24
+  [security]  startup_list_minutes = 60
+
+WEEKLY ITERATIONS
+  Smith keeps numbers about himself in data\iteration_brief.json: how long
+  each check takes, which kinds of flag are noisy, which flags you never
+  acted on. Every Sunday at noon Claude reads that file, improves Smith,
+  tests the result, installs it with a backup and a rollback, and pushes
+  the code to GitHub (github.com/ExNihilo34/smith, private). The history
+  of what each iteration changed is in ITERATION_LOG.md in that repository.
+
+UNCHANGED
+  Watch-only by default. Smith can never trade, approve, restart an agent
+  or touch the Robinhood token. The chat rooms and the shared #break_room
+  rules (revision 4) are exactly as in 1.1.3.
+
+THE WAY BACK
+  C:\AI Agent\_staging\smith_2.0.0_2026-12-20\Rollback_Smith_v2.0.0.bat
+  puts Smith back on 1.1.3. Nothing is deleted.
