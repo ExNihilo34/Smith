@@ -389,15 +389,15 @@ class App:
         ui.label(words, "SECURITY SCORE  ·  " + str(s["score"].get("grade", "")).upper(), "cap", color).pack(anchor="w", pady=(px(8), 0))
         ui.label(words, verdict, "h1", ui.STRONG).pack(anchor="w", pady=(px(4), px(2)))
         ui.label(words, sentence, "body", ui.TEXT, wrap=True).pack(fill="x")
-        chips = tk.Frame(words, bg=ui.CARD)
-        chips.pack(anchor="w", pady=(px(12), 0))
+        chips = ui.Flow(words, bg=ui.CARD)
+        chips.pack(fill="x", pady=(px(12), 0))
         mode_color = ui.ACCENT if s["watch_only"] else ui.LEVEL["warning"]
         for text, col in ((("Watch-only" if s["watch_only"] else "Fixing on"), mode_color),
                           ("Discord connected" if "set up" in s["discord"].lower() else "Discord off", ui.LEVEL["info"]),
                           (f"Looked {s['looked_words']}", ui.MUTED)):
-            ui.Chip(chips, text, col).pack(side="left", padx=(0, px(8)))
+            chips.add(ui.Chip(chips, text, col))
         if self.fresh:
-            ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT).pack(side="left")
+            chips.add(ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT))
         if s["ok"] and s["flags"]:
             self._split(words)
 
@@ -408,7 +408,10 @@ class App:
                            ("Messages today", s["messages_today"], ui.STRONG, "send")])
 
         self._section(body, "Do next", "most serious and oldest first")
-        if not s["do_next"]:
+        if not s["ok"]:
+            self._empty(body, "Nothing to show yet", "Your to-do list appears here after Smith's first finished look. "
+                        "Press Look now to see what Smith sees right away.", "clock")
+        elif not s["do_next"]:
             self._empty(body, "Nothing to do", "No open flag needs you right now. Smith keeps watching and tells you in Discord when that changes.")
         for i, step in enumerate(s["do_next"][:3], 1):
             col = ui.LEVEL[step["level"]]
@@ -453,11 +456,10 @@ class App:
                  ("info", "for your information", s["open_info"], ui.LEVEL["info"]),
                  ("accepted", "accepted", s["accepted_flags"], ui.FAINT)]
         ui.Stack(parent, [(n, color) for _k, _w, n, color in parts], height=6).pack(fill="x", pady=(px(16), px(7)))
-        legend = tk.Frame(parent, bg=ui.CARD)
-        legend.pack(anchor="w")
+        legend = ui.Flow(parent, bg=ui.CARD, gap=16, row_gap=4)
+        legend.pack(fill="x")
         for key, word, n, color in parts:
-            item = tk.Frame(legend, bg=ui.CARD, cursor="hand2")
-            item.pack(side="left", padx=(0, px(16)))
+            item = legend.add(tk.Frame(legend, bg=ui.CARD, cursor="hand2"))
             dot = ui.dot(item, color if n else ui.LINE_HI, 7)
             dot.pack(side="left")
             text = ui.label(item, f"{n} {word}", "small", ui.MUTED if n else ui.FAINT, cursor="hand2")
@@ -486,13 +488,15 @@ class App:
         self._subtitle.configure(text="Everything Smith has open, most serious first. Click a flag to read more.")
         bar = tk.Frame(body, bg=ui.BG)
         bar.pack(fill="x", pady=(0, px(12)))
+        box = ui.Search(bar, self.search, "Search flags", self.set_search)
+        box.pack(side="right", anchor="n")
+        self._search_box = box
+        filters = ui.Flow(bar, bg=ui.BG)
+        filters.pack(side="left", fill="x", expand=True, padx=(0, px(8)))
         for key, text in FILTERS:
             n = len(api.filter_flags(s["flags"], key))
-            ui.Button(bar, f"{text}  {n}", lambda k=key: self.set_filter(k), "primary" if key == self.flag_filter else "ghost",
-                      bg=ui.BG, small=True).pack(side="left", padx=(0, px(8)))
-        box = ui.Search(bar, self.search, "Search flags", self.set_search)
-        box.pack(side="right")
-        self._search_box = box
+            filters.add(ui.Button(filters, f"{text}  {n}", lambda k=key: self.set_filter(k),
+                                  "primary" if key == self.flag_filter else "ghost", bg=ui.BG, small=True))
         self._flag_list = tk.Frame(body, bg=ui.BG)
         self._flag_list.pack(fill="x")
         self._fill_flags()
@@ -585,19 +589,19 @@ class App:
             box = ui.Card(card.body, fill=ui.FIELD, border=ui.LINE, bg=ui.CARD, radius=8, pad=10)
             box.pack(fill="x")
             ui.label(box.body, text.strip(), "mono", "#a9c4ad", wrap=True).pack(fill="x")
-        row = tk.Frame(card.body, bg=ui.CARD)
+        row = ui.Flow(card.body, bg=ui.CARD, row_gap=8)
         row.pack(fill="x", pady=(px(14), px(2)))
         if f["accepted"]:
-            ui.Button(row, "Take back", lambda k=f["key"]: self.take_back(k), "ghost", "undo", small=True).pack(side="left")
+            row.add(ui.Button(row, "Take back", lambda k=f["key"]: self.take_back(k), "ghost", "undo", small=True))
         else:
-            ui.Button(row, "I know, stop reminding me", lambda k=f["key"]: self.accept(k), "primary", "ok", small=True).pack(side="left")
-            ui.Button(row, "Quiet for 30 days", lambda k=f["key"]: self.accept(k, 30), "ghost", "clock", small=True).pack(side="left", padx=px(8))
-            ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True).pack(side="left")
-        ui.Button(row, "Copy", lambda flag=f: self.copy(api.flag_text(flag), "The flag is on the clipboard, ready to paste."),
-                  "quiet", "copy", small=True).pack(side="right")
+            row.add(ui.Button(row, "I know, stop reminding me", lambda k=f["key"]: self.accept(k), "primary", "ok", small=True))
+            row.add(ui.Button(row, "Quiet for 30 days", lambda k=f["key"]: self.accept(k, 30), "ghost", "clock", small=True))
+            row.add(ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True))
         paths = api.flag_paths(f)
         if paths:
-            ui.Button(row, "Show in folder", lambda p=paths[0]: self.reveal(p), "quiet", "folder", small=True).pack(side="right")
+            row.add(ui.Button(row, "Show in folder", lambda p=paths[0]: self.reveal(p), "quiet", "folder", small=True))
+        row.add(ui.Button(row, "Copy", lambda flag=f: self.copy(api.flag_text(flag), "The flag is on the clipboard, ready to paste."),
+                          "quiet", "copy", small=True))
 
     def reveal(self, path):
         ok, words = api.reveal(path)
@@ -950,13 +954,13 @@ class App:
         ui.label(card.body, f"Smith {__version__}", "h2", ui.STRONG).pack(anchor="w")
         ui.label(card.body, "Your personal security agent. It watches the agent fleet on this PC, tells you in plain words what "
                  "needs you, and never trades, approves or opens a key.", "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(4), px(12)))
-        row = tk.Frame(card.body, bg=ui.CARD)
+        row = ui.Flow(card.body, bg=ui.CARD, row_gap=8)
         row.pack(fill="x")
         code = Path(__file__).resolve().parents[2]
-        ui.Button(row, "User guide", lambda: self.open_path(code / "USER_GUIDE.txt"), "primary", "doc").pack(side="left")
-        ui.Button(row, "Smith folder", lambda: self.open_path(self.home), "ghost", "folder").pack(side="left", padx=px(8))
-        ui.Button(row, "Log folder", lambda: self.open_path(self.home / "logs"), "ghost", "folder").pack(side="left")
-        ui.Button(row, "Put Smith on the desktop", self.shortcut, "ghost", "home").pack(side="left", padx=px(8))
+        row.add(ui.Button(row, "User guide", lambda: self.open_path(code / "USER_GUIDE.txt"), "primary", "doc"))
+        row.add(ui.Button(row, "Smith folder", lambda: self.open_path(self.home), "ghost", "folder"))
+        row.add(ui.Button(row, "Log folder", lambda: self.open_path(self.home / "logs"), "ghost", "folder"))
+        row.add(ui.Button(row, "Put Smith on the desktop", self.shortcut, "ghost", "home"))
         self._section(body, "Details")
         card = self._card(body)
         for name, value in (("Version running the looks", s["version"]), ("Smith folder", s["home"]),

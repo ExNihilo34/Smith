@@ -443,6 +443,18 @@ class ShapeTests(unittest.TestCase):
         finally:
             root.destroy()
 
+    def test_a_flow_wraps_when_the_strip_is_too_narrow(self):
+        sizes = [(60, 20), (60, 30), (60, 20)]
+        spots, height = ui.Flow.layout(sizes, 400, 8, 6)
+        self.assertEqual(spots, [(0, 5), (68, 0), (136, 5)], "one row, each centred on the tallest")
+        self.assertEqual(height, 30)
+        spots, height = ui.Flow.layout(sizes, 130, 8, 6)
+        self.assertEqual(spots, [(0, 5), (68, 0), (0, 36)])
+        self.assertEqual(height, 56)
+        spots, height = ui.Flow.layout(sizes, 10, 8, 6)
+        self.assertEqual([x for x, _y in spots], [0, 0, 0], "something wider than the strip still gets its own row")
+        self.assertEqual(ui.Flow.layout([], 100, 8, 6), ([], 1))
+
     def test_easing_starts_fast_and_ends_at_rest(self):
         self.assertEqual((ui.ease_out(0), ui.ease_out(1), ui.ease_out(5)), (0, 1, 1))
         self.assertGreater(ui.ease_out(0.5), 0.5)
@@ -683,6 +695,19 @@ class WindowTests(EngineCase):
         words.clear()
         walk(app.scroll.body)
         self.assertIn("Nothing has happened yet", words)
+
+    def test_the_first_minutes_do_not_claim_there_is_nothing_to_do(self):
+        app, _window = self.build()                      # no finished look yet
+        words = []
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if child.winfo_class() == "Label":
+                    words.append(child.cget("text"))
+                walk(child)
+        walk(app.scroll.body)
+        self.assertIn("Nothing to show yet", words)
+        self.assertNotIn("Nothing to do", words)
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

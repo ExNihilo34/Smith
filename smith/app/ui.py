@@ -605,6 +605,50 @@ class Button(RoundBox):
         self.command()
 
 
+class Flow(tk.Frame):
+    """A row of small things that wraps onto the next line when the window is too narrow for one line.
+
+    Make each child with the Flow as its master, then hand it to add()."""
+
+    def __init__(self, master, bg=None, gap=8, row_gap=6):
+        super().__init__(master, bg=bg or master.cget("bg"), height=1)
+        self.items, self.gap, self.row_gap = [], px(gap), px(row_gap)
+        self.bind("<Configure>", lambda e: self.arrange(e.width))
+
+    def add(self, widget):
+        self.items.append(widget)
+        return widget
+
+    @staticmethod
+    def layout(sizes: list, width: int, gap: int, row_gap: int) -> tuple[list, int]:
+        """Where each (w, h) goes in a strip `width` wide: ([(x, y)], total height). Rows are centred on their tallest."""
+        spots, rows, x, y = [], [], 0, 0
+        row: list = []
+        for w, h in sizes:
+            if row and x + w > width:
+                rows.append(row)
+                row, x = [], 0
+            row.append((x, w, h))
+            x += w + gap
+        if row:
+            rows.append(row)
+        for row in rows:
+            tall = max(h for _x, _w, h in row)
+            spots += [(x0, y + (tall - h) // 2) for x0, _w, h in row]
+            y += tall + row_gap
+        return spots, max(1, y - row_gap) if rows else 1
+
+    def arrange(self, width=None):
+        width = self.winfo_width() if width is None else width
+        if width <= 1:
+            return
+        spots, height = self.layout([(w.winfo_reqwidth(), w.winfo_reqheight()) for w in self.items], width, self.gap, self.row_gap)
+        for widget, (x, y) in zip(self.items, spots):
+            widget.place(x=x, y=y)
+        if int(self.cget("height")) != height:
+            self.configure(height=height)
+
+
 class Chip(RoundBox):
     """A small coloured tag such as 'Look now'."""
 

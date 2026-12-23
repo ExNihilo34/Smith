@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.7.0** (run 8). Installed on this PC: see "Installed" below.
+**3.8.0** (run 9). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -105,6 +105,12 @@ Auditor (secrets and safety), Librarian (versions and backups).
   listed. The raw-log box was removed for that reason; "Open the full log" opens the file.
 - Tests: 6 more (2 exposure, 2 timeline, 1 window, 1 time words), 1 replaced.
 
+### Run 9: v3.8.0 (fits a small window, honest first minutes)
+- Checked every screen at the smallest window size (860 x 560). Found clipped: the chips and legend on Overview,
+  the search box on Flags, the last button on About, and the buttons of an open flag. New `ui.Flow` wraps them.
+- Before Smith's first look the Overview said "Nothing to do". It now says "Nothing to show yet".
+- Tests: 2 more.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -118,6 +124,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.5.0 | 545 | see Installed |
 | 3.6.0 | 549 | see Installed |
 | 3.7.0 | 554 | see Installed |
+| 3.8.0 | 556 | see Installed |
 
 ## Installed
 
