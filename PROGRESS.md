@@ -369,8 +369,9 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
 
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
-- `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
-  the 3.0.0 install. It is outside this project folder, so it was left alone.
+- `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` and `...\Smith_v3.31.0_attempt_2026-12-23_0316`
+  were put there by the installer when it stopped those two installs. They hold only Smith's code (no keys, no
+  data). They are outside this project folder, so they were left alone; they can be deleted at any time.
 
 ## Test results
 
@@ -384,7 +385,7 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
 | 3.14.0 | 580 | OK (installer run, 510 s) |
 | 3.21.0 | 591 | OK (installer run, 797 s, slower because other tests ran beside it) |
 | 3.27.0 | 598 | OK (installer run, 571 s) |
-| FINAL | see Installed | the installer runs every test again before the last version goes live |
+| 3.31.0 | 613 | 1 failure at the installer gate (the 1.1.1 replay met the new Morpheus wording; see run 36). Not installed. |
 
 Every version in between was committed after its own targeted suites passed (always `tests.test_app` plus the
 suites of the files it touched). The full run happens at each install, where a single failure stops the install.
@@ -406,7 +407,16 @@ An earlier form of this table listed a count for every version; those were estim
 
 ## Open problems
 
-(none yet)
+- Tags v2.0.0, v3.0.0 and v3.1.0 lack three data files the tests need (found in run 3). They are history only;
+  v3.2.0 is the first complete tag. Nothing to do unless one of them is ever checked out.
+- The small line in the "Open flags" box has only tonight's numbers to draw from, so it stays hidden until the
+  count has changed during a week (3.34.1). Same for the Sunday look-back line: the first one is due 12-27.
+- The self-tests take 9 to 13 minutes at every install; most of it is the schedule replays. Not a fault, but it
+  is why an install that fails its gate costs a quarter of an hour.
+- Installs and full test runs make this PC busy enough that Meowth's Discord link lags. Tonight that produced one
+  Discord warning at 2:55 AM ("Meowth is logging a lot of warnings"). Nothing was wrong with Meowth; from 3.35.0
+  on Smith says so itself.
+- No Discord test message was sent tonight (on purpose, at night). "Send a test message" in Controls does it.
 
 ## Next ideas
 
