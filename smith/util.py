@@ -126,6 +126,14 @@ def sha(text) -> str:
     return hashlib.sha256(text).hexdigest()[:16]
 
 
+def join_words(words) -> str:
+    """['a'] -> 'a'; ['a', 'b'] -> 'a and b'; ['a', 'b', 'c'] -> 'a, b and c'."""
+    words = [str(w) for w in words]
+    if len(words) <= 1:
+        return "".join(words)
+    return ", ".join(words[:-1]) + " and " + words[-1]
+
+
 def age_words(seconds: float | None) -> str:
     if seconds is None:
         return "never"

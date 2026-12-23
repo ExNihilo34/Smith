@@ -186,6 +186,21 @@ class ConvenienceTests(EngineCase):
         self.assertEqual(row["score"], self.status()["score"]["value"])
         self.assertEqual(row["need"], 3)
 
+    def test_the_pc_list_reaches_the_app_and_survives_nonsense(self):
+        self.tick(some_flags, NOW)
+        self.assertEqual(api.snapshot(self.home, NOW)["pc"], {"facts": [], "bad": 0, "age": ""})
+        status = self.status()
+        status["pc"] = {"at": NOW - 3600, "facts": [{"name": "Firewall", "state": "ok", "words": "on"},
+                                                    {"name": "Guest account", "state": "bad", "words": "on"},
+                                                    {"name": "Odd", "state": "purple"}, "junk", {"state": "ok"}]}
+        (self.home / "data" / "status.json").write_text(json.dumps(status), encoding="utf-8")
+        pc = api.snapshot(self.home, NOW)["pc"]
+        self.assertEqual([f["name"] for f in pc["facts"]], ["Firewall", "Guest account", "Odd"])
+        self.assertEqual((pc["bad"], pc["age"], pc["facts"][2]["state"]), (1, "60 minutes", "unknown"))
+        status["pc"] = ["not a table"]
+        (self.home / "data" / "status.json").write_text(json.dumps(status), encoding="utf-8")
+        self.assertEqual(api.snapshot(self.home, NOW)["pc"]["facts"], [])
+
     def test_search_needs_every_word_and_ignores_case(self):
         self.tick(some_flags, NOW)
         flags = api.snapshot(self.home, NOW)["flags"]
@@ -431,6 +446,27 @@ class WindowTests(EngineCase):
         self.assertGreater(app.snap["score"]["value"], before)
         app.show("overview")
         self.assertIsNone(app._ring_from, "used up by drawing the overview")
+
+    def test_the_fleet_screen_shows_this_pc(self):
+        self.tick(some_flags, time.time())
+        status = json.loads((self.home / "data" / "status.json").read_text(encoding="utf-8"))
+        status["pc"] = {"at": time.time() - 60, "facts": [{"name": "Firewall", "state": "ok", "words": "on"},
+                                                          {"name": "Guest account", "state": "bad", "words": "on"}]}
+        (self.home / "data" / "status.json").write_text(json.dumps(status), encoding="utf-8")
+        app, _window = self.build()
+        app.refresh(force=True)
+        app.show("fleet")
+        words = []
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if child.winfo_class() == "Label":
+                    words.append(child.cget("text"))
+                walk(child)
+        walk(app.scroll.body)
+        self.assertIn("Windows protection", words)
+        self.assertIn("1 setting to look at", words)
+        self.assertIn("Guest account", words)
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

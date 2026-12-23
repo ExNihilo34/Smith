@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.2.0** (run 3). Installed on this PC: see "Installed" below.
+**3.3.0** (run 4). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -72,6 +72,13 @@ Auditor (secrets and safety), Librarian (versions and backups).
   (history is not rewritten); v3.2.0 is the first complete tag.
 - Tests: 5 more (glow, easing, arrow keys, answer pill and clock, ring sweep).
 
+### Run 4: v3.3.0 (this PC's own shields)
+- Checks: firewall off (critical when off for every network type), Defender real-time protection off (critical),
+  virus list older than 7 days (warning). Quiet when another antivirus runs (Defender passive mode).
+  Read-only PowerShell: Get-NetFirewallProfile, Get-MpComputerStatus. Checked on this PC: all in order.
+- App: "This PC" card on Fleet with eight settings. Filled about 10 minutes after the update, then every 6 hours.
+- Tests: 6 more.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -80,6 +87,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.0.0 | 513 | 4 errors, 1 failure at the installer gate (missing data files; see run 3). Not installed. |
 | 3.1.0 | 525 | not run in full (same cause) |
 | 3.2.0 | 530 | see Installed |
+| 3.3.0 | 536 | see Installed |
 
 ## Installed
 
@@ -93,4 +101,4 @@ Auditor (secrets and safety), Librarian (versions and backups).
 
 - Look: smoother bars, a trend line for the score, softer hover and press feedback, a tray icon.
 - Ease: act on several flags at once, keyboard through the flag list, a tray icon with the score.
-- Checks: who can read the live key files (file permissions).
+- Checks: who can read the live key files (file permissions); BitLocker / device encryption state.

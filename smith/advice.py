@@ -65,6 +65,15 @@ ADVICE: dict = {
     "posture.guest_on": dict(
         why="The Guest account lets anyone at the keyboard sign in without a password.",
         do="Ask Claude to switch the Guest account off (one command).", minutes=2),
+    "posture.firewall_off": dict(
+        why="The firewall is what keeps other devices on the network away from the programs on this PC.",
+        do="Windows Security > Firewall & network protection > click each network type > switch it On.", minutes=2),
+    "posture.realtime_off": dict(
+        why="With real-time protection off, nothing checks a file when it is downloaded or started.",
+        do="Windows Security > Virus & threat protection > Manage settings > Real-time protection: On.", minutes=1),
+    "posture.defs_old": dict(
+        why="Defender recognises threats from a list that is renewed several times a day. An old list misses new ones.",
+        do="Windows Security > Virus & threat protection > Protection updates > Check for updates.", minutes=3),
     "leak.logs": dict(
         why="An agent wrote a key or login token into a plain log file. Logs get zipped, shared and uploaded.",
         do="Ask Claude to stop that agent logging the secret and to clean the log. Then replace the key that "

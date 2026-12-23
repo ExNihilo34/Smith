@@ -39,7 +39,8 @@ $hf=(Get-HotFix | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Des
 $mp=Get-MpComputerStatus
 $g=(Get-LocalUser -Name Guest).Enabled
 $d=$null; if($hf){ $d=[int]((Get-Date) - $hf).TotalDays }
-[pscustomobject]@{ ok=$true; uac=$uac; rdp_deny=$rdp; update_age_days=$d; tamper=$mp.IsTamperProtected; guest=$g } | ConvertTo-Json -Compress
+$fp=@(Get-NetFirewallProfile); $fw=$null; if($fp.Count){ $fw=@($fp | Where-Object { -not $_.Enabled } | ForEach-Object { [string]$_.Name }) -join ',' }
+[pscustomobject]@{ ok=$true; uac=$uac; rdp_deny=$rdp; update_age_days=$d; tamper=$mp.IsTamperProtected; guest=$g; fw_off=$fw; realtime=$mp.RealTimeProtectionEnabled; av_mode=[string]$mp.AMRunningMode; defs_age_days=$mp.AntivirusSignatureAge } | ConvertTo-Json -Compress
 """
 
 
@@ -255,7 +256,73 @@ def posture(ctx, data: dict) -> list[dict]:
     if data.get("guest") is True:
         out.append(dict(key="posture.guest_on", level="warning", title="The Windows Guest account is switched on",
                         detail="Anyone at the keyboard can sign in without a password. Ask Claude to switch it off."))
+    off = firewall_off(data)
+    if off:
+        every = len(off) >= 3
+        out.append(dict(key="posture.firewall_off", level="critical" if every else "warning",
+                        title="The Windows firewall is switched OFF" if every
+                        else f"The Windows firewall is off for {util.join_words(off)} networks",
+                        detail="Other devices on the network can reach programs on this PC. Windows Security > "
+                               "Firewall & network protection > switch every network type On."))
+    if data.get("realtime") is False and defender_is_the_antivirus(data):
+        out.append(dict(key="posture.realtime_off", level="critical", title="Defender's real-time protection is OFF",
+                        detail="Nothing checks files as they arrive or run. Windows Security > Virus & threat "
+                               "protection > Manage settings > Real-time protection: On."))
+    defs = util.num(data.get("defs_age_days"))
+    if defs is not None and defs > float(cfg.get("defs_age_days", 7)) and defender_is_the_antivirus(data):
+        out.append(dict(key="posture.defs_old", level="warning",
+                        title=f"Defender's virus list is {int(defs)} days old",
+                        detail="New threats are not recognised. Windows Security > Virus & threat protection > "
+                               "Protection updates > Check for updates."))
     return out
+
+
+FIREWALL_WORDS = {"domain": "work", "private": "home", "public": "public"}
+
+
+def firewall_off(data: dict) -> list[str]:
+    """The network types whose firewall is off, in plain words. Empty when all are on or Windows did not say."""
+    text = data.get("fw_off")
+    if not isinstance(text, str):
+        return []
+    return [FIREWALL_WORDS.get(part.strip().lower(), part.strip()) for part in text.split(",") if part.strip()]
+
+
+def defender_is_the_antivirus(data: dict) -> bool:
+    """False when another antivirus is installed: Windows then puts Defender in passive mode on purpose."""
+    return "passive" not in str(data.get("av_mode") or "").lower()
+
+
+def facts(ctx, data: dict) -> list[dict]:
+    """What Windows answered, as a short list for the app: {name, state: ok/bad/unknown, words}."""
+    cfg = ctx.cfg["exposure"]
+
+    def row(name, good, yes, no):
+        state = "unknown" if good is None else ("ok" if good else "bad")
+        return {"name": name, "state": state, "words": {"ok": yes, "bad": no, "unknown": "Windows did not say"}[state]}
+
+    def flag(value, good_when):
+        if value in (0, 1, "0", "1", True, False):
+            return (str(value) in ("1", "True")) == good_when
+        return None
+
+    age, defs = util.num(data.get("update_age_days")), util.num(data.get("defs_age_days"))
+    ours = defender_is_the_antivirus(data)
+    off = firewall_off(data)
+    return [
+        row("Firewall", None if not isinstance(data.get("fw_off"), str) else not off, "on for every network type",
+            "off for " + util.join_words(off) + " networks"),
+        row("Antivirus (Defender)", flag(data.get("realtime"), True) if ours else True,
+            "checking files as they arrive" if ours else "another antivirus is in charge", "real-time protection is off"),
+        row("Virus list", None if defs is None or not ours else defs <= float(cfg.get("defs_age_days", 7)),
+            "updated today" if defs == 0 else f"{int(defs or 0)} days old", f"{int(defs or 0)} days old"),
+        row("Tamper Protection", flag(data.get("tamper"), True), "on", "off"),
+        row("Windows updates", None if age is None else age <= float(cfg.get("update_age_days", 60)),
+            f"last installed {int(age or 0)} days ago", f"none for {int(age or 0)} days"),
+        row("User Account Control", flag(data.get("uac"), True), "on", "off"),
+        row("Remote Desktop", flag(data.get("rdp_deny"), True), "off", "on"),
+        row("Guest account", flag(data.get("guest"), False), "off", "on"),
+    ]
 
 
 # ---------------------------------------------------------------------------- the check
@@ -276,11 +343,14 @@ def run(ctx) -> None:
             mem["answered"] = ctx.now
         else:
             log.info("exposure: Windows gave no answer this round; the last answers are kept.")
-    if may_ask and cfg.get("posture", True) and ctx.now - mem.get("posture_at", 0) >= float(cfg.get("posture_hours", 6)) * 3600:
+    due = ctx.now - mem.get("posture_at", 0) >= float(cfg.get("posture_hours", 6)) * 3600
+    first = "pc" not in mem and ctx.now - mem.get("posture_at", 0) >= 600        # 3.3.0: fill the app's list soon
+    if may_ask and cfg.get("posture", True) and (due or first):
         mem["posture_at"] = ctx.now
         data = ASK(POSTURE_PS)
         if util.is_dict(data) and data.get("ok"):
             mem["posture"] = posture(ctx, data)
+            mem["pc"] = {"at": ctx.now, "facts": facts(ctx, data)}
     for item in list(mem.get("items") or []) + list(mem.get("posture") or []):
         ctx.flag(item["key"], AGENT, item["level"], item["title"], item.get("detail", ""), item.get("where", ""),
                  count=int(item.get("count") or 1))

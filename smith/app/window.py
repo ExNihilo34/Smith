@@ -594,8 +594,8 @@ class App:
     # ------------------------------------------------------------------ fleet
     def _screen_fleet(self, body):
         s = self.snap
-        self._subtitle.configure(text="The agents Smith watches, as of the last look.")
-        if not s["agents"]:
+        self._subtitle.configure(text="The agents Smith watches and this PC's own protection, as of the last look.")
+        if not s["agents"] and not s["pc"]["facts"]:
             self._empty(body, "No agents to show", "Smith lists the fleet here after its first finished look."
                         if not s["paused"] else "Smith is paused, so it is not watching the fleet.", "people")
             return
@@ -618,6 +618,33 @@ class App:
             ui.label(top, STATE_WORD.get(a["state"], a["state"]), "bold", ui.LEVEL[level] if level != "off" else ui.MUTED).pack(side="right")
             line = a["words"] + (f"  ·  last sign of life {a['age']} ago" if a["age"] and level != "ok" else "")
             ui.label(card.body, line[:1].upper() + line[1:], "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(6), 0))
+        self._pc_card(body)
+
+    def _pc_card(self, body):
+        """This PC: the Windows protection settings Smith asks about a few times a day, each as one line."""
+        pc = self.snap["pc"]
+        if not pc["facts"]:
+            return
+        bad = pc["bad"]
+        self._section(body, "This PC", f"asked {pc['age']} ago" if pc["age"] else "")
+        card = self._card(body, accent=ui.LEVEL["warning"] if bad else None, pady=4, pad=14)
+        top = tk.Frame(card.body, bg=ui.CARD)
+        top.pack(fill="x", pady=(0, px(8)))
+        ui.glyph(top, "shield", ui.LEVEL["warning"] if bad else ui.ACCENT, "icon").pack(side="left")
+        ui.label(top, "Windows protection", "h2", ui.STRONG).pack(side="left", padx=(px(8), 0))
+        ui.label(top, f"{api.count_words(bad, 'setting', 'settings')} to look at" if bad else "All in order", "bold",
+                 ui.LEVEL["warning"] if bad else ui.ACCENT).pack(side="right")
+        grid = tk.Frame(card.body, bg=ui.CARD)
+        grid.pack(fill="x")
+        grid.columnconfigure(0, weight=1, uniform="pc")
+        grid.columnconfigure(1, weight=1, uniform="pc")
+        colors = {"ok": ui.ACCENT, "bad": ui.LEVEL["warning"], "unknown": ui.FAINT}
+        for i, fact in enumerate(pc["facts"]):
+            cell = tk.Frame(grid, bg=ui.CARD)
+            cell.grid(row=i // 2, column=i % 2, sticky="ew", pady=px(3), padx=(0, px(12)))
+            ui.dot(cell, colors[fact["state"]], 8).pack(side="left")
+            ui.label(cell, fact["name"], "bold", ui.TEXT).pack(side="left", padx=(px(8), px(8)))
+            ui.label(cell, fact["words"], "small", ui.MUTED if fact["state"] != "bad" else ui.LEVEL["warning"]).pack(side="left")
 
     # ------------------------------------------------------------------ activity
     def _screen_activity(self, body):

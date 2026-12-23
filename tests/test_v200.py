@@ -337,6 +337,45 @@ class PostureTests(ExposureCase):
     def test_unknown_answers_flag_nothing(self):
         self.posture = {"ok": True, "uac": None, "rdp_deny": None, "update_age_days": None, "tamper": None, "guest": None}
         self.assertEqual(self.look().findings, [])
+        facts = self.state["x2"]["exposure"]["pc"]["facts"]
+        self.assertEqual({f["state"] for f in facts if f["name"] != "Antivirus (Defender)"}, {"unknown"})
+
+    def test_330_firewall_antivirus_and_virus_list(self):
+        self.posture.update(fw_off="", realtime=True, av_mode="Normal", defs_age_days=0)
+        ctx = self.look()
+        self.assertEqual(ctx.findings, [])
+        pc = self.state["x2"]["exposure"]["pc"]
+        self.assertEqual(len(pc["facts"]), 8)
+        self.assertEqual({f["state"] for f in pc["facts"]}, {"ok"})
+        self.posture.update(fw_off="Public", realtime=False, defs_age_days=12)
+        ctx = self.look(NOW + 7 * HOUR)
+        self.assertEqual(self.keys(ctx), {"posture.firewall_off", "posture.realtime_off", "posture.defs_old"})
+        self.assertEqual(self.keys(ctx, "critical"), {"posture.realtime_off"})
+        titles = " | ".join(f.title for f in ctx.findings)
+        self.assertIn("off for public networks", titles)
+        self.assertIn("12 days old", titles)
+        bad = {f["name"]: f["words"] for f in self.state["x2"]["exposure"]["pc"]["facts"] if f["state"] == "bad"}
+        self.assertEqual(set(bad), {"Firewall", "Antivirus (Defender)", "Virus list"})
+        self.posture.update(fw_off="Domain,Private,Public")
+        ctx = self.look(NOW + 14 * HOUR)
+        self.assertIn("posture.firewall_off", self.keys(ctx, "critical"))
+        for key in ("posture.firewall_off", "posture.realtime_off", "posture.defs_old"):
+            self.assertIn(key, advice.TABLE if hasattr(advice, "TABLE") else advice.ADVICE)
+
+    def test_330_another_antivirus_in_charge_is_not_a_flag(self):
+        self.posture.update(fw_off="", realtime=False, av_mode="Passive Mode", defs_age_days=40)
+        self.assertEqual(self.look().findings, [])
+        row = [f for f in self.state["x2"]["exposure"]["pc"]["facts"] if f["name"] == "Antivirus (Defender)"][0]
+        self.assertEqual((row["state"], row["words"]), ("ok", "another antivirus is in charge"))
+
+    def test_330_the_list_for_the_app_is_filled_soon_after_the_update(self):
+        mem = self.state.setdefault("x2", {}).setdefault("exposure", {})
+        mem["posture_at"] = NOW - HOUR                    # 2.0.0 asked an hour ago; the next turn would be 5 hours off
+        self.look()
+        self.assertIn("pc", mem)
+        asked = len(self.asked)
+        self.look(NOW + HOUR)                             # and then it is back to every 6 hours
+        self.assertEqual(len([s for s in self.asked[asked:] if "EnableLUA" in s]), 0)
 
 
 SECRET_HOOK = "https://discord.com/api/webhooks/123456789012345678/" + "A" * 60

@@ -99,6 +99,7 @@ def snapshot(home, now: float | None = None) -> dict:
         "open_info": len([f for f in live if f["level"] == "info"]),
         "accepted_flags": len(flags) - len(live),
         "agents": agents,
+        "pc": pc_facts(status, now),
         "checks": checks,
         "week": status.get("week") if util.is_dict(status.get("week")) else {},
         "discord": plain(status.get("discord")),
@@ -116,6 +117,19 @@ def _dict(value) -> dict:
 
 def _list(value) -> list:
     return value if isinstance(value, list) else []
+
+
+def pc_facts(status: dict, now: float) -> dict:
+    """The Windows settings Smith asked about: {"facts": [{name, state, words}], "bad": n, "age": words}."""
+    pc = _dict(status.get("pc"))
+    rows = []
+    for item in _list(pc.get("facts")):
+        if isinstance(item, dict) and item.get("name"):
+            state = item.get("state") if item.get("state") in ("ok", "bad", "unknown") else "unknown"
+            rows.append({"name": str(item["name"]), "state": state, "words": str(item.get("words") or "")})
+    at = util.num(pc.get("at"))
+    return {"facts": rows, "bad": sum(1 for r in rows if r["state"] == "bad"),
+            "age": util.age_words(max(0.0, now - at)) if at and rows else ""}
 
 
 def plain(text) -> str:

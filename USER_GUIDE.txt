@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.2.0
+                                Version 3.3.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -478,6 +478,9 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
   * 3.2.0: Up and Down walk through the flags and Enter opens one; Ctrl+F
     jumps to the search box. The thin line along the bottom of the window
     fills until Smith's next look is due (it turns amber if Smith is late).
+  * 3.3.0: Fleet ends with "This PC": eight Windows protection settings
+    with a green or amber dot each. Smith flags a firewall that is off,
+    Defender's real-time protection being off and an old virus list.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES

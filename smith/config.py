@@ -97,6 +97,7 @@ DEFAULTS: dict = {
         "autostart": True,
         "posture": True,
         "posture_hours": 6,
+        "defs_age_days": 7,
         "update_age_days": 60,            # no Windows update installed for this long: warning
     },
     # Keys written into logs or typed into scripts (new in 2.0.0). Found by shape; never shown.

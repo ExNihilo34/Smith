@@ -602,6 +602,7 @@ def write_status(ctx: Context, notifier: notify.Notifier, paused: bool, delivery
         "last_delivery": (delivery or {}).get("outcome", ""),
         "flags": [_flag_status(k, r, ctx.accepted) for k, r in order][:40],
         "agents": {name: _agent_status(info) for name, info in ctx.agents.items()},
+        "pc": (state.get("x2", {}).get("exposure", {}) or {}).get("pc") or {},
     }
     store.write_json(status, "data", "status.json")
     stamp = util.iso(now).replace("+00:00", "+00:00")
