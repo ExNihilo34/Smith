@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.17.0** (run 18). Installed on this PC: see "Installed" below.
+**3.18.0** (run 19). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -179,6 +179,12 @@ Auditor (secrets and safety), Librarian (versions and backups).
   source, and Home has no switch for the owner to act on. A fact Smith cannot stand behind does not go in.
 - Tests: 2 more.
 
+### Run 19: v3.18.0 (a fix is one button away)
+- A flag Smith could put right itself (it says so in its own words) now has a "Let Smith fix this" button while
+  watch-only is on; it asks first, then switches fixing on (the same switch as on Controls; every fix has an undo).
+- In the app the advice no longer points at `fix_mode_smith.bat`; Discord messages are unchanged.
+- Tests: 1 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -207,6 +213,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.15.0 | 586 | see Installed |
 | 3.16.0 | 588 | see Installed |
 | 3.17.0 | 590 | see Installed |
+| 3.18.0 | 591 | see Installed |
 
 ## Installed
 

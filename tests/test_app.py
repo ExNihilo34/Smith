@@ -387,6 +387,21 @@ class ConvenienceTests(EngineCase):
         real = api.history(self.home, now=NOW + 60)
         self.assertEqual((real["until"], real["span_s"]), (NOW + 60, 7 * 86400 / 56))
 
+    def test_a_flag_smith_could_fix_itself_says_so(self):
+        from smith.checks import security
+        self.assertIn(api.FIXABLE_WORDS, security.WATCH_ONLY_NOTE)
+        self.assertIn(" (fix_mode_smith.bat)", security.WATCH_ONLY_NOTE)
+
+        def flags(c):
+            c.flag("security.stray", "Smith", "warning", "Stray key copies", "Two copies.\n" + security.WATCH_ONLY_NOTE)
+            c.flag("leak.log", "Smith", "warning", "A log holds a key", "Nothing I can fix.")
+        self.tick(flags, NOW)
+        by_key = {f["key"]: f for f in api.snapshot(self.home, NOW)["flags"]}
+        self.assertTrue(by_key["security.stray"]["fixable"])
+        self.assertFalse(by_key["leak.log"]["fixable"])
+        self.assertNotIn(".bat", by_key["security.stray"]["detail"], "in the app the switch is a button")
+        self.assertIn("If you switch watch-only off, I fix", by_key["security.stray"]["detail"])
+
     def test_ages_are_whole_everyday_units(self):
         day = 86400
         for seconds, words in ((0, "just now"), (89, "just now"), (90, "2 minutes"), (60 * 60, "60 minutes"),

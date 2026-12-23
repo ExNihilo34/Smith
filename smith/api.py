@@ -59,6 +59,11 @@ def snapshot(home, now: float | None = None) -> dict:
         f["since_ts"] = util.parse_iso(f.get("since")) or now
         f["age"] = util.age_words(now - f["since_ts"])
         f["age_short"] = age_short(now - f["since_ts"])
+        # Smith says in the flag's own words when it could put this right itself; the app turns that into a button.
+        f["fixable"] = FIXABLE_WORDS in str(f.get("detail") or "")
+        for field in ("do", "detail"):              # in the app the switch is a button, not a .bat file
+            if isinstance(f.get(field), str):
+                f[field] = f[field].replace(" (fix_mode_smith.bat)", "")
         f["title"] = plain(f.get("title"))
         f["detail"] = plain(f.get("detail"))
         if f["accepted"]:
@@ -99,7 +104,8 @@ def snapshot(home, now: float | None = None) -> dict:
         "mode": str(status.get("watching") or "watch-only"),
         "score": triage.score(as_open) if ok else {"value": 0, "grade": "unknown", "counted": 0},
         "score_parts": score_parts(flags, as_open) if ok else [],
-        "do_next": triage.do_next(as_open, now, limit=5),
+        "do_next": [dict(step, do=str(step.get("do") or "").replace(" (fix_mode_smith.bat)", ""))
+                    for step in triage.do_next(as_open, now, limit=5)],
         "flags": flags,
         "open_flags": len([f for f in live if f["level"] != "info"]),
         "open_critical": len([f for f in live if f["level"] == "critical"]),
@@ -135,6 +141,8 @@ def score_parts(flags: list, as_open: dict) -> list[dict]:
         out.append({"key": key, "title": f.get("title", key), "level": f.get("level", "warning"), "points": points, "gain": gain})
     return out
 
+
+FIXABLE_WORDS = "I fix this kind of thing myself"       # from checks.security.WATCH_ONLY_NOTE (a test keeps them equal)
 
 CHECK_WORDS = {"security": "Key copies and startup scripts", "exposure": "Open doors and autostarts",
                "leaks": "Keys leaked into files", "deps": "Add-ons with known holes", "shared": "The shared fleet folder",

@@ -686,6 +686,8 @@ class App:
             row.add(ui.Button(row, "I know, stop reminding me", lambda k=f["key"]: self.accept(k), "primary", "ok", small=True))
             row.add(ui.Button(row, "Quiet for 30 days", lambda k=f["key"]: self.accept(k, 30), "ghost", "clock", small=True))
             row.add(ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True))
+            if f.get("fixable") and self.snap["watch_only"]:
+                row.add(ui.Button(row, "Let Smith fix this", lambda: self.set_mode(False), "ghost", "tools", small=True))
         paths = api.flag_paths(f)
         if paths:
             row.add(ui.Button(row, "Show in folder", lambda p=paths[0]: self.reveal(p), "quiet", "folder", small=True))
