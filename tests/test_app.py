@@ -408,6 +408,30 @@ class ConvenienceTests(EngineCase):
         self.assertNotIn(".bat", by_key["security.stray"]["detail"], "in the app the switch is a button")
         self.assertIn("If you switch watch-only off, I fix", by_key["security.stray"]["detail"])
 
+    def test_a_flag_answered_by_approving_gets_a_button_instead_of_a_bat_file(self):
+        import glob
+        from smith import advice
+        said = advice.for_key("autostart.new")["do"] + advice.for_key("security.startup_changed")["do"]
+        self.assertIn(api.APPROVE_BAT[0], said, "the app looks for the words the advice really uses")
+        code = "".join(open(p, encoding="utf-8").read() for p in glob.glob("smith/**/*.py", recursive=True)
+                       if not p.replace("\\", "/").endswith(("smith/api.py", "smith/cli.py")))
+        for part in code.split("approve_smith.bat")[:-1]:
+            self.assertTrue(part.endswith(("double-click ", "run ", "(")), "a new wording the app would not turn into a button: "
+                            + part[-60:])
+
+        def flags(c):
+            c.flag("autostart.new", "Smith", "warning", "2 new things are set to start by themselves",
+                   "These are not fleet programs. If you installed them, double-click approve_smith.bat and I will not "
+                   "mention them again.")
+            c.flag("leak.log", "Smith", "warning", "A log holds a key", "Nothing to approve.")
+        self.tick(flags, NOW)
+        by_key = {f["key"]: f for f in api.snapshot(self.home, NOW)["flags"]}
+        self.assertTrue(by_key["autostart.new"]["approvable"])
+        self.assertFalse(by_key["leak.log"]["approvable"])
+        self.assertNotIn(".bat", by_key["autostart.new"]["detail"] + by_key["autostart.new"]["do"])
+        self.assertIn("press 'These are fine' below", by_key["autostart.new"]["detail"])
+
+
     def test_the_score_says_which_way_it_is_heading(self):
         from smith import util
 
@@ -667,7 +691,7 @@ class WindowTests(EngineCase):
     def build(self):
         from smith.app import window
         app = window.App(self.home, visible=False)
-        self.addCleanup(app.root.destroy)
+        self.addCleanup(app.destroy)
         return app, window
 
     def test_every_screen_builds_with_and_without_data(self):
@@ -1087,6 +1111,26 @@ class WindowTests(EngineCase):
         self.assertTrue(any("z10.zip" in t for t in words()))
         app.toggle_full("security.zip_keys")
         self.assertFalse(any("z10.zip" in t for t in words()))
+
+    def test_these_are_fine_sits_on_the_flag_that_needs_it(self):
+        def flags(c):
+            c.flag("autostart.new", "Smith", "warning", "2 new things are set to start by themselves",
+                   "If you installed them, double-click approve_smith.bat and I will not mention them again.")
+            c.flag("leak.log", "Smith", "warning", "A log holds a key", "Nothing to approve.")
+        self.tick(flags, NOW)
+        app, window = self.build()
+        asked = []
+        app.approve = lambda: asked.append(1)
+        app.expanded = {"autostart.new", "leak.log"}
+        app.show("flags")
+        def every(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from every(child)
+        buttons = [w for w in every(app.scroll.body) if isinstance(w, ui.Button) and w.text == "These are fine"]
+        self.assertEqual(len(buttons), 1)
+        buttons[0].command()
+        self.assertEqual(asked, [1])
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

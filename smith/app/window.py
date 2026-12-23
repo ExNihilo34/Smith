@@ -148,6 +148,16 @@ class App:
                 prefs["window"] = {"w": self.root.winfo_width(), "h": self.root.winfo_height(),
                                    "x": self.root.winfo_x(), "y": self.root.winfo_y()}
             api.save_prefs(self.home, prefs)
+        self.destroy()
+
+    def destroy(self):
+        """Take the window down without leaving timers behind (they would fire into nothing and complain)."""
+        try:
+            for ident in self.root.tk.splitlist(self.root.tk.call("after", "info")):
+                self.root.after_cancel(ident)
+        except tk.TclError:
+            pass
+        ui.hide_tip(self.root)
         self.root.destroy()
 
     # ------------------------------------------------------------------ frame: sidebar, header, content, toast
@@ -716,6 +726,8 @@ class App:
             row.add(ui.Button(row, "I know, stop reminding me", lambda k=f["key"]: self.accept(k), "primary", "ok", small=True))
             row.add(ui.Button(row, "Quiet for 30 days", lambda k=f["key"]: self.accept(k, 30), "ghost", "clock", small=True))
             row.add(ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True))
+            if f.get("approvable"):
+                row.add(ui.Button(row, "These are fine", self.approve, "ghost", "ok", small=True))
             if f.get("fixable") and self.snap["watch_only"]:
                 row.add(ui.Button(row, "Let Smith fix this", lambda: self.set_mode(False), "ghost", "tools", small=True))
         paths = api.flag_paths(f)

@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.25.0
+                                Version 3.26.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -520,6 +520,9 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
   * 3.24.0: when a flag stands for many files and the list ends in "and
     11 more", press "Show all" under the list to see every one. Copy takes
     the whole list as well.
+  * 3.26.0: flags that only need your "yes, that was me" (new programs
+    that start by themselves, changed startup scripts) have a "These are
+    fine" button right on the flag. It asks once before it approves.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES

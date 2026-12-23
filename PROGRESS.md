@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.25.0** (run 26). Installed on this PC: see "Installed" below.
+**3.26.0** (run 27). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -243,6 +243,17 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - USER_GUIDE.txt caught up: one plain line for each version from 3.14.0 to 3.24.0.
 - Tests: 1 more.
 
+### Run 27: v3.26.0 ("These are fine" on the flag itself)
+- Flags such as "2 new things are set to start by themselves" told the reader to double-click
+  approve_smith.bat, even inside the app. They now carry a "These are fine" button (it asks first, then does
+  what Approve on Controls does) and the words point at the button. A test fails if a check ever words the
+  .bat hint in a way the app would not recognise.
+- Closing the window now cancels its pending timers (`App.destroy`), which ends the "invalid command name"
+  noise seen when several windows are opened and closed in one process (the tests, app_drive).
+- Checked on the live PC after the 3.21.0 install: the six per-agent flags were folded into one without a
+  Discord message (log: "took over: 6 open flags were folded"); app_drive with both jobs: 21 of 21 steps.
+- Tests: 2 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -279,6 +290,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.23.0 | 596 | see Installed |
 | 3.24.0 | 598 | see Installed |
 | 3.25.0 | 599 | see Installed |
+| 3.26.0 | 601 | see Installed |
 
 ## Installed
 

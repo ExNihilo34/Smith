@@ -238,8 +238,7 @@ class Drive:
                 return "nothing was written to app_error.log" if size == errors_before else False
             self.step("no problem was hidden along the way", no_errors)
         finally:
-            ui.hide_tip(app.root)
-            app.root.destroy()
+            app.destroy()
 
     # ------------------------------------------------------------------ a throwaway copy: the switches
     def scratch_home(self):

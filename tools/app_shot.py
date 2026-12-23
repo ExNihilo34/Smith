@@ -96,7 +96,7 @@ def main(argv) -> int:
         target = out / f"smith_{name}{'_' + extra if extra else ''}.png"
         png(target, w, h, data)
         print(target)
-    app.root.destroy()
+    app.destroy()
     return 0
 
 

@@ -62,9 +62,13 @@ def snapshot(home, now: float | None = None) -> dict:
         f["age_short"] = age_short(now - f["since_ts"])
         # Smith says in the flag's own words when it could put this right itself; the app turns that into a button.
         f["fixable"] = any(words in str(f.get("detail") or "") for words in FIXABLE_WORDS)
+        # The answer to these flags is "they are fine as they are now": approve_smith.bat, or the button in the app.
+        f["approvable"] = any(BAT in str(f.get(field) or "") for field in ("do", "detail") for BAT in APPROVE_BAT)
         for field in ("do", "detail"):              # in the app the switch is a button, not a .bat file
             if isinstance(f.get(field), str):
                 f[field] = f[field].replace(" (fix_mode_smith.bat)", "")
+                for bat in APPROVE_BAT:
+                    f[field] = f[field].replace(bat, APPROVE_IN_APP)
         f["title"] = plain(f.get("title"))
         f["detail"] = plain(f.get("detail"))
         if f["accepted"]:
@@ -142,6 +146,10 @@ def score_parts(flags: list, as_open: dict) -> list[dict]:
         out.append({"key": key, "title": f.get("title", key), "level": f.get("level", "warning"), "points": points, "gain": gain})
     return out
 
+
+# How the checks and the advice say "tell me these are fine" (longest first), and what the app says instead.
+APPROVE_BAT = ("double-click approve_smith.bat", "run approve_smith.bat")
+APPROVE_IN_APP = "press 'These are fine' below"
 
 # How Smith says "I could put this right myself": checks.security.WATCH_ONLY_NOTE for one flag, triage.group_findings
 # for a group. A test keeps these equal to the sentences the engine really writes.
