@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.10.0** (run 11). Installed on this PC: see "Installed" below.
+**3.11.0** (run 12). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -127,6 +127,12 @@ Auditor (secrets and safety), Librarian (versions and backups).
   files in the home point at those folders and no longer work; they were two generations old.
 - Tests: 9 new (`tests/test_archive.py`).
 
+### Run 12: v3.11.0 (what's new, press feedback, calmer screens)
+- About shows "What's new": the last versions in plain words from the CHANGELOG.md that now ships with each version
+  (so weekly updates explain themselves). "Show older versions" opens the rest.
+- Buttons darken while pressed. Activity and About no longer redraw at every look either.
+- Tests: 3 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -148,6 +154,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.8.0 | 556 | see Installed |
 | 3.9.0 | 558 | see Installed |
 | 3.10.0 | 567 | see Installed |
+| 3.11.0 | 570 | see Installed |
 
 ## Installed
 

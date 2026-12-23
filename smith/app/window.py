@@ -88,6 +88,7 @@ class App:
         self.flag_filter = "open"
         self.search = ""
         self._drawn_key, self._drawn_at = None, 0.0
+        self.all_news = False
         self._ring_from = 0                 # the score ring sweeps up from zero when the app opens
         self._last_score = None
         self.cursor = None                  # the flag the arrow keys are on
@@ -976,6 +977,7 @@ class App:
         row.add(ui.Button(row, "Smith folder", lambda: self.open_path(self.home), "ghost", "folder"))
         row.add(ui.Button(row, "Log folder", lambda: self.open_path(self.home / "logs"), "ghost", "folder"))
         row.add(ui.Button(row, "Put Smith on the desktop", self.shortcut, "ghost", "home"))
+        self._whats_new(body)
         self._section(body, "Details")
         card = self._card(body)
         for name, value in (("Version running the looks", s["version"]), ("Smith folder", s["home"]),
@@ -998,6 +1000,40 @@ class App:
     def shortcut(self):
         ok, words = api.desktop_shortcut(self.home)
         self.toast(words, "ok" if ok else "warning")
+
+    def _whats_new(self, body):
+        """The last few versions in plain words, so a weekly update never arrives unexplained."""
+        news = api.whats_new(self.home, 12)
+        if not news:
+            return
+        shown = news if self.all_news else news[:3]
+        self._section(body, "What's new", f"the last {len(shown)} of {len(news)} versions" if len(news) > len(shown) else "")
+        card = self._card(body, pad=6)
+        for i, entry in enumerate(shown):
+            if i:
+                tk.Frame(card.body, bg=ui.LINE, height=1).pack(fill="x", padx=px(8))
+            row = tk.Frame(card.body, bg=ui.CARD)
+            row.pack(fill="x", padx=px(8), pady=px(9))
+            left = tk.Frame(row, bg=ui.CARD, width=px(92))
+            left.pack(side="left", anchor="n")
+            left.pack_propagate(False)
+            left.configure(height=px(44))
+            ui.Chip(left, entry["version"], ui.ACCENT if entry["version"] == __version__ else ui.MUTED).pack(anchor="w")
+            ui.label(left, entry["date"], "tiny", ui.MUTED).pack(anchor="w", pady=(px(4), 0))
+            text = tk.Frame(row, bg=ui.CARD)
+            text.pack(side="left", fill="x", expand=True)
+            ui.label(text, entry["headline"], "bold", ui.STRONG, wrap=True).pack(fill="x")
+            if entry["text"]:
+                ui.label(text, entry["text"], "small", ui.MUTED, wrap=True).pack(fill="x", pady=(px(2), 0))
+        if len(news) > 3:
+            foot = tk.Frame(body, bg=ui.BG)
+            foot.pack(fill="x", pady=(px(8), 0))
+            ui.Button(foot, "Show fewer" if self.all_news else "Show older versions", self.toggle_news, "quiet",
+                      "up" if self.all_news else "down", small=True, bg=ui.BG).pack(side="right")
+
+    def toggle_news(self):
+        self.all_news = not self.all_news
+        self._render(keep_scroll=True)
 
     def open_path(self, path):
         try:

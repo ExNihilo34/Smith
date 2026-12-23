@@ -260,7 +260,7 @@ class ConvenienceTests(EngineCase):
         first = api.snapshot(self.home, NOW)
         self.tick(some_flags, NOW + 120)                                # the next look: same findings, a new file
         second = api.snapshot(self.home, NOW + 120)
-        for screen in ("overview", "flags", "fleet", "controls"):
+        for screen in ("overview", "flags", "fleet", "activity", "controls", "about"):
             self.assertEqual(api.view_key(first, screen), api.view_key(second, screen), screen)
 
         def more(c):
@@ -274,6 +274,28 @@ class ConvenienceTests(EngineCase):
         self.assertNotEqual(api.view_key(third, "flags"), api.view_key(api.snapshot(self.home, NOW + 250), "flags"))
         make_fix(self)
         self.assertNotEqual(api.view_key(third, "controls"), api.view_key(api.snapshot(self.home, NOW + 250), "controls"))
+
+    def test_whats_new_reads_the_changelog_newest_first(self):
+        code = self.home / "code"
+        code.mkdir()
+        (code / "CHANGELOG.md").write_text(
+            "# Smith\n\n- v1.9.0 | 2026-11-02 | someone | Smith 1.9.0: older thing. More words here.\n"
+            "- v1.10.0 | 2026-12-23 | claude-x | Smith 1.10.0: the **newest** thing. It does this. And that.\n"
+            "not an entry\n- v1.2.0 | 2026-10-01 | someone | no version prefix and no full stop\n", encoding="utf-8")
+        news = api.whats_new(self.home, 5, code)
+        self.assertEqual([e["version"] for e in news], ["1.10.0", "1.9.0", "1.2.0"])
+        self.assertEqual(news[0], {"version": "1.10.0", "date": "Dec 23", "headline": "The newest thing.",
+                                   "text": "It does this. And that."})
+        self.assertEqual((news[2]["headline"], news[2]["text"]), ("No version prefix and no full stop", ""))
+        self.assertEqual(len(api.whats_new(self.home, 1, code)), 1)
+        (self.home / "CHANGELOG.md").write_text("- v0.1.0 | 2026-01-05 | x | Smith 0.1.0: from the home.\n", encoding="utf-8")
+        self.assertEqual(api.whats_new(self.home, 5, self.home / "nowhere")[0]["headline"], "From the home.")
+        (self.home / "CHANGELOG.md").unlink()
+        self.assertEqual(api.whats_new(self.home, 5, self.home / "nowhere"), [])
+
+    def test_this_version_ships_its_own_changelog_entry(self):
+        from smith import __version__
+        self.assertEqual(api.whats_new(self.home, 1)[0]["version"], __version__)
 
     def test_arrived_needs_a_first_look_and_skips_quiet_kinds(self):
         self.assertEqual(api.arrived({"ok": False, "flags": []}, {"ok": True, "flags": [{"key": "a", "accepted": False, "level": "critical"}]}), [])
@@ -751,6 +773,24 @@ class WindowTests(EngineCase):
         box = app._search_box
         app.refresh()
         self.assertIsNot(app._search_box, box)
+
+    def test_about_tells_what_is_new_and_can_show_more(self):
+        app, _window = self.build()
+        app.show("about")
+        words = []
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if child.winfo_class() == "Label":
+                    words.append(child.cget("text"))
+                walk(child)
+        walk(app.scroll.body)
+        self.assertIn("WHAT'S NEW", words)
+        few = len(words)
+        app.toggle_news()
+        words.clear()
+        walk(app.scroll.body)
+        self.assertGreater(len(words), few)
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

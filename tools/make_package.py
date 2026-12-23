@@ -17,7 +17,8 @@ import tarfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-PARTS = ("smith", "tests", "tools", "home", "run_smith.py", "requirements.txt", "USER_GUIDE.txt", "CHANGELOG_LINE.txt")
+PARTS = ("smith", "tests", "tools", "home", "run_smith.py", "requirements.txt", "USER_GUIDE.txt", "CHANGELOG_LINE.txt",
+         "CHANGELOG.md")
 
 
 def main(argv) -> int:

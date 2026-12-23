@@ -108,6 +108,7 @@ def snapshot(home, now: float | None = None) -> dict:
         "messages_waiting": int(status.get("messages_waiting") or 0),
         "looks_total": int(status.get("looks_total") or 0),
         "fixes_changed": util.mtime(store.path("data", "fixes.jsonl")),
+        "log_changed": util.mtime(store.path("logs", "smith.log")),
         "fingerprint": (util.mtime(store.path("data", "status.json")), util.mtime(store.path("data", "triage.json")),
                         store.exists("PAUSED")),
     }
@@ -168,6 +169,34 @@ def filter_flags(flags: list, which: str) -> list:
     if which == "open":
         return [f for f in flags if not f["accepted"] and f["level"] != "info"]
     return list(flags)
+
+
+NEWS_ENTRY = re.compile(r"^- v(\d+(?:\.\d+)+) \| (\d{4}-\d\d-\d\d) \| [^|]* \| (.*)$")
+
+
+def whats_new(home, limit: int = 5, code_dir=None) -> list[dict]:
+    """The newest changelog entries, newest first: {version, date, headline, text}.
+
+    Read from the CHANGELOG.md this version ships (every version, also the ones never installed here); if that is
+    missing, from the one the installer keeps in the home."""
+    code_dir = Path(code_dir) if code_dir else Path(__file__).resolve().parents[1]
+    text = util.read_text(code_dir / "CHANGELOG.md") or util.read_text(Path(home) / "CHANGELOG.md") or ""
+    out = []
+    for line in text.splitlines():
+        m = NEWS_ENTRY.match(line.strip())
+        if not m:
+            continue
+        version, day, words = m.groups()
+        words = re.sub(r"^Smith " + re.escape(version) + r"[:,]\s*", "", plain(words)).strip()
+        headline, dot, rest = words.partition(". ")
+        try:
+            when = time.strftime("%b ", time.strptime(day, "%Y-%m-%d")) + str(int(day[8:]))
+        except ValueError:
+            when = day
+        out.append({"version": version, "date": when, "headline": (headline + ("." if dot else "")).strip()[:1].upper()
+                    + (headline + ("." if dot else "")).strip()[1:], "text": rest.strip()})
+    out.sort(key=lambda e: tuple(int(p) for p in e["version"].split(".")), reverse=True)
+    return out[:limit]
 
 
 LOG_LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ (\w+) ([\w.]+): (.*)$")
@@ -403,7 +432,10 @@ def view_key(snap: dict, screen: str) -> tuple:
                        tuple((f["name"], f["state"], f["words"]) for f in snap["pc"]["facts"]))
     if screen == "controls":
         return base + (snap["mode"], snap["fixes_changed"])
-    return base + (snap["fingerprint"],)            # Activity and About show running counts: redraw at every look
+    if screen == "activity":                        # the look counter catches up at the next redraw
+        week = snap.get("week") or {}
+        return base + (flags, week.get("opened"), week.get("cleared"), week.get("posted"), snap["log_changed"])
+    return base + (snap["mode"], snap["discord"], snap["messages_waiting"])
 
 
 def arrived(before: dict, after: dict) -> list[dict]:

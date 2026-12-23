@@ -582,7 +582,8 @@ class Button(RoundBox):
         self._fg = fg
         self.bind("<Enter>", lambda _e: self.enabled and self.recolor(self._colors[2], self._colors[3]))
         self.bind("<Leave>", lambda _e: self.recolor(self._colors[0], self._colors[1]))
-        self.bind("<ButtonRelease-1>", self._click)
+        self.bind("<ButtonPress-1>", lambda _e: self.enabled and self.recolor(mix(self._colors[2], BG, 0.28), self._colors[3]))
+        self.bind("<ButtonRelease-1>", self._release)
         self.bind("<Return>", self._click)
         self.bind("<space>", self._click)
         self.bind("<FocusIn>", lambda _e: self.recolor(border=ACCENT))
@@ -596,6 +597,13 @@ class Button(RoundBox):
         self.enabled = on
         self.configure(cursor="hand2" if on else "arrow")
         self.itemconfigure("label", fill=self._fg if on else FAINT)
+
+    def _release(self, event):
+        inside = 0 <= event.x <= self.winfo_width() and 0 <= event.y <= self.winfo_height()
+        if self.winfo_exists():
+            self.recolor(self._colors[2] if inside and self.enabled else self._colors[0],
+                         self._colors[3] if inside and self.enabled else self._colors[1])
+        self._click(event)
 
     def _click(self, event):
         if not self.enabled or not self.command:
