@@ -173,6 +173,21 @@ def is_security(key: str) -> bool:
     return str(key).startswith(SECURITY_PREFIXES)
 
 
+def merge_accepted(before: dict, mine: dict, theirs: dict) -> dict:
+    """Three-way merge of the accepted list: `mine` is what a look made of `before`; `theirs` is what is in the
+    file now (the owner may have accepted or taken back something in the meantime).
+
+    The look's own changes win for the keys it changed; everything else is taken as the owner left it."""
+    out = dict(theirs)
+    for key in set(before) | set(mine):
+        if mine.get(key) != before.get(key):       # the look changed or removed this one
+            if key in mine:
+                out[key] = mine[key]
+            else:
+                out.pop(key, None)
+    return out
+
+
 def score_parts(open_flags: dict) -> list:
     """[(key, points)] for every open security flag that costs points, the most costly first."""
     parts = []

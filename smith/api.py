@@ -613,17 +613,20 @@ def undo_fix(home, fix_id: str, root=None) -> tuple[bool, str]:
     return ok, words
 
 
-def approve_startup(home) -> str:
+def approve_startup(home, wait_s: float = 30.0) -> str:
     """Accept the startup scripts and self-starting things as they are now (what approve_smith.bat does)."""
     from smith import cli
     from smith.checks import exposure
     store = HomeStore(home)
     cfg, _ = config.load(store.home)
-    count = cli._approve(store, Path(cfg["fleet_folder"]))
-    state, _ = engine.load_state(store)
-    n = exposure.approve_autostarts(state)
-    if n:
-        engine.write_state(store, state)
+    with engine.state_lock(store, wait_s) as held:   # a look in progress would overwrite the approval when it ends
+        if not held:
+            return "Smith is in the middle of a look right now. Nothing was approved; try again in a few seconds."
+        count = cli._approve(store, Path(cfg["fleet_folder"]))
+        state, _ = engine.load_state(store)
+        n = exposure.approve_autostarts(state)
+        if n:
+            engine.write_state(store, state)
     _log(store, "Owner approved %d startup script(s) and %d autostart(s) in the app", count, n)
     if not count and not n:
         return "Nothing has changed since you last approved. Nothing to do."

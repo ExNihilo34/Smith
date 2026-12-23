@@ -97,6 +97,26 @@ class AcceptInTheAppTests(EngineCase):
         self.assertEqual(self.status()["score"], after["score"])
         self.assertEqual(self.status()["accepted_flags"], 1)
 
+    def test_an_acceptance_made_while_a_look_runs_is_not_lost(self):
+        def both(c):
+            c.flag("leak.one", "Smith", "warning", "Leak one", "d")
+            c.flag("leak.two", "Smith", "warning", "Leak two", "d")
+
+        def only_two(c):
+            c.flag("leak.two", "Smith", "warning", "Leak two", "d")
+
+        def only_two_and_the_owner_clicks(c):                # the click lands in the middle of this look
+            only_two(c)
+            self.assertTrue(api.accept(self.home, "leak.two", now=NOW + 250)[0])
+
+        self.tick(both, NOW)
+        self.assertTrue(api.accept(self.home, "leak.one", now=NOW + 10)[0])
+        self.tick(only_two, NOW + 120)                        # leak.one is gone once ...
+        self.tick(only_two_and_the_owner_clicks, NOW + 240)   # ... and twice: the look drops its acceptance and saves
+        accepted = json.loads((self.home / "data" / "triage.json").read_text(encoding="utf-8"))["accepted"]
+        self.assertNotIn("leak.one", accepted, "the look's own change is kept")
+        self.assertIn("leak.two", accepted, "and so is the owner's click during the look")
+
     def test_days_take_back_and_wrong_keys(self):
         self.tick(some_flags, NOW)
         self.assertFalse(api.accept(self.home, "no.such.flag", now=NOW)[0])

@@ -972,11 +972,15 @@ class App:
         try:
             while True:
                 job, code, words = self.jobs.get_nowait()
-                names = {"check": "Look now", "doctor": "Self-check", "test-alert": "Test message"}
+                names = {"check": "Look now", "doctor": "Self-check", "test-alert": "Test message",
+                         "approve": "Approve startup items"}
                 self.busy = ""
                 self.output = (f"{names.get(job, job)}  ·  {time.strftime('%H:%M:%S')}", words)
-                self.toast(f"{names.get(job, job)} finished." if code == 0 else f"{names.get(job, job)} reported a problem.",
-                           "ok" if code == 0 else "warning")
+                if job == "approve":
+                    self.toast(words, "ok" if "Nothing was approved" not in words else "warning")
+                else:
+                    self.toast(f"{names.get(job, job)} finished." if code == 0 else f"{names.get(job, job)} reported a problem.",
+                               "ok" if code == 0 else "warning")
                 self.snap = api.snapshot(self.home)
                 self.fresh = api.new_since(self.snap["flags"], self.prefs.get("seen_ts"))
                 if self.screen == "controls":
@@ -1008,13 +1012,20 @@ class App:
         if not self.confirm("Approve startup items?", "Smith will treat every startup script and self-starting program as fine "
                             "the way it is right now. Only do this if you know why they changed.", "Approve"):
             return
-        try:
-            words = api.approve_startup(self.home)
-        except Exception as exc:
-            words = f"Nothing was approved: {type(exc).__name__}"
-        self.output = (f"Approve startup items  ·  {time.strftime('%H:%M:%S')}", words)
-        self.toast(words, "ok")
-        self._render(keep_scroll=True)
+        if self.busy:
+            self.toast("One thing at a time: wait for the current job to finish.", "warning")
+            return
+        self.busy = "approve"                        # off the window's thread: it may wait for a look to finish
+        self.show("controls")
+
+        def work():
+            try:
+                words = api.approve_startup(self.home)
+            except Exception as exc:
+                words = f"Nothing was approved: {type(exc).__name__}"
+            self.jobs.put(("approve", 0, words))
+
+        threading.Thread(target=work, daemon=True).start()
 
     # ------------------------------------------------------------------ about
     def _screen_about(self, body):

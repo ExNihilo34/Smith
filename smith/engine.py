@@ -8,6 +8,8 @@ Words used here:
 
 from __future__ import annotations
 
+import contextlib
+import copy
 import logging
 import logging.handlers
 import os
@@ -611,6 +613,54 @@ def write_status(ctx: Context, notifier: notify.Notifier, paused: bool, delivery
     store.remove("dashboard.html")              # 3.0.0: the browser page of 2.0.0 gave way to the desktop app
 
 
+@contextlib.contextmanager
+def state_lock(store: HomeStore, wait_s: float = 20.0):
+    """One writer of Smith's memory at a time, across programs. Yields True when the lock is held.
+
+    A look reads data\\state.json when it starts and writes it back 4 to 17 seconds later. Before 3.14.0 an
+    approval made in the app or by a .bat file during that time was silently overwritten when the look finished.
+    The lock is a locked byte in data\\state.lock: Windows releases it by itself if the program dies, so a crash
+    can never leave Smith locked out. After wait_s without the lock this yields False and the caller decides."""
+    try:
+        import msvcrt
+    except ImportError:                              # not Windows: nothing else runs beside the look there
+        yield True
+        return
+    handle = None
+    held = False
+    try:
+        path = store.path("data", "state.lock")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handle = os.open(str(path), os.O_RDWR | os.O_CREAT)
+        deadline = time.monotonic() + max(0.0, wait_s)
+        while True:
+            try:
+                os.lseek(handle, 0, os.SEEK_SET)
+                msvcrt.locking(handle, msvcrt.LK_NBLCK, 1)
+                held = True
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(0.1)
+    except OSError:
+        held = True                                  # the lock file itself cannot be made: work as before 3.14.0
+        if handle is not None:
+            with contextlib.suppress(OSError):
+                os.close(handle)
+        handle = None
+    try:
+        yield held
+    finally:
+        if handle is not None:
+            if held:
+                with contextlib.suppress(OSError):
+                    os.lseek(handle, 0, os.SEEK_SET)
+                    msvcrt.locking(handle, msvcrt.LK_UNLCK, 1)
+            with contextlib.suppress(OSError):
+                os.close(handle)
+
+
 def load_accepted(store: HomeStore) -> dict:
     data = util.read_json(store.path("data", "triage.json"))
     acc = data.get("accepted") if util.is_dict(data) else None
@@ -633,6 +683,13 @@ def tick(home, root=None, now: float | None = None, notifier: notify.Notifier | 
     store = HomeStore(home)
     if not quiet:
         setup_logging(store)
+    with state_lock(store, 20.0) as held:
+        if not held:                                 # never skip a look because of the lock
+            log.info("Another Smith program held the memory for 20 seconds; looking anyway.")
+        return _tick(store, root, now, notifier, checks)
+
+
+def _tick(store: HomeStore, root, now, notifier, checks) -> dict:
     cfg, cfg_problem = config.load(store.home)
     root = Path(root) if root else Path(cfg["fleet_folder"])
     now = time.time() if now is None else now
@@ -658,6 +715,7 @@ def tick(home, root=None, now: float | None = None, notifier: notify.Notifier | 
     grace = now < state.get("grace_until", 0)
     ctx = Context(root, store, cfg, state, now, first_run, grace)
     ctx.accepted = load_accepted(store)
+    accepted_before = copy.deepcopy(ctx.accepted)
 
     if paused:
         ctx.agents = {}
@@ -680,8 +738,8 @@ def tick(home, root=None, now: float | None = None, notifier: notify.Notifier | 
     state["looks_since_summary"] = state.get("looks_since_summary", 0) + 1
     delivery = deliver(ctx, items, notifier)
     state["last_tick"] = now
-    if ctx.accepted_dirty:
-        save_accepted(store, ctx.accepted)
+    if ctx.accepted_dirty:                        # keep what the owner accepted or took back while this look ran
+        save_accepted(store, triage.merge_accepted(accepted_before, ctx.accepted, load_accepted(store)))
     took = time.perf_counter() - began
     telemetry.day_count(state, now, "looks")
     telemetry.day_count(state, now, "look_s", took)

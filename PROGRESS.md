@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.13.0** (run 14). Installed on this PC: see "Installed" below.
+**3.14.0** (run 15). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -145,6 +145,17 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - `triage.score_parts` is now the one place the points are computed; `score` adds them up (same numbers as before).
 - Tests: 3 more (the promised gain is checked against the score after accepting).
 
+### Run 15: v3.14.0 (nothing you click is lost while Smith is mid-look)
+- Found by reading the code that writes Smith's memory: a look reads `data\state.json` at its start and writes it
+  back 4 to 17 seconds later (measured in `logs\metrics.jsonl`), so an "Approve startup items" made in that time
+  (app or .bat) was silently overwritten; an "accept" could be lost the same way when the look also saved the list.
+- Fix 1: `engine.state_lock` (a locked byte in `data\state.lock`, released by Windows if a program dies). A look
+  holds it; approving waits for it (in the app on a worker thread, so the window never freezes).
+- Fix 2: `triage.merge_accepted`, a three-way merge when a look saves the accepted list.
+- `accept_smith.bat` no longer writes back a stale copy of the memory after waiting for your answer.
+- Tests: 9 new (`tests/test_lock.py` uses a second real program to hold the lock, and one that dies holding it).
+- Full suite at the 3.11.0 state: 564 tests OK in 504 s.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -169,6 +180,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.11.0 | 570 | see Installed |
 | 3.12.0 | 571 | see Installed |
 | 3.13.0 | 574 | see Installed |
+| 3.14.0 | 583 | see Installed |
 
 ## Installed
 

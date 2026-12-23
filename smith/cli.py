@@ -498,6 +498,14 @@ def _approve(store: HomeStore, root: Path, only: list[str] | None = None) -> int
 
 def cmd_approve(args) -> int:
     store = HomeStore(args.home)
+    with engine.state_lock(store, 40.0) as held:     # wait for a look in progress: it would overwrite the approval
+        if not held:
+            _say("Smith is in the middle of a look and did not finish in 40 seconds. Nothing was approved; try again.")
+            return 1
+        return _cmd_approve(args, store)
+
+
+def _cmd_approve(args, store: HomeStore) -> int:
     cfg, _ = config.load(store.home)
     root = Path(args.root) if args.root else Path(cfg["fleet_folder"])
     count = _approve(store, root)
@@ -574,8 +582,10 @@ def cmd_accept(args) -> int:
         return 0
     triage.accept(accepted, key, rec, now, days=days)
     engine.save_accepted(store, accepted)
-    telemetry.kind_count(state, key, "accepted")
-    engine.write_state(store, state)
+    with engine.state_lock(store, 30.0):             # count it in the memory as it is now, not as it was when asked
+        fresh, _first = engine.load_state(store)
+        telemetry.kind_count(fresh, key, "accepted")
+        engine.write_state(store, fresh)
     engine.log.info("Owner accepted %s (%s)", key, f"{days:g} days" if days else "until it changes")
     _say(f"Accepted: '{title}' " + (f"for {days:g} days." if days else "until it grows or gets more serious."))
     if rec.get("level") == "critical":
