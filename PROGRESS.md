@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.20.0** (run 21). Installed on this PC: see "Installed" below.
+**3.21.0** (run 22). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -25,7 +25,7 @@ Broke or was weak:
 
 Never finished:
 - The GitHub push of 2.0.0 (blocked on this PC; the code was only committed locally tonight).
-- Ideas listed in ITERATION_LOG.md: key-file permissions check, quieter info flags, a tray icon.
+- Ideas listed in ITERATION_LOG.md: key-file permissions check, quieter info flags (done in 3.21.0), a tray icon.
 
 ## Team (the Syndicate's roles, played by one engineer)
 
@@ -198,6 +198,14 @@ Auditor (secrets and safety), Librarian (versions and backups).
   there is no number at least half a day old. New `api.score_change`.
 - Tests: 1 more (9 cases).
 
+### Run 22: v3.21.0 (quieter "for your information" list)
+- An idea left unfinished since 2.0.0. The six flags "X installs N add-ons without a fixed version" (one per
+  agent) are now one flag, "6 agents install add-ons without a fixed version", listing each requirements.txt.
+  The memory is regrouped silently at the first look (schema 3), so nothing is posted because of it.
+- Found while doing it: the "Let Smith fix this" button of 3.18.0 did not appear on grouped flags (the group
+  writes a slightly different sentence). Both sentences are recognised now, and a test ties them to the engine.
+- Tests: 1 more, 1 widened.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -229,6 +237,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.18.0 | 591 | see Installed |
 | 3.19.0 | 592 | see Installed |
 | 3.20.0 | 593 | see Installed |
+| 3.21.0 | 594 | see Installed |
 
 ## Installed
 

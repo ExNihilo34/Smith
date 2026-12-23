@@ -60,7 +60,7 @@ def snapshot(home, now: float | None = None) -> dict:
         f["age"] = util.age_words(now - f["since_ts"])
         f["age_short"] = age_short(now - f["since_ts"])
         # Smith says in the flag's own words when it could put this right itself; the app turns that into a button.
-        f["fixable"] = FIXABLE_WORDS in str(f.get("detail") or "")
+        f["fixable"] = any(words in str(f.get("detail") or "") for words in FIXABLE_WORDS)
         for field in ("do", "detail"):              # in the app the switch is a button, not a .bat file
             if isinstance(f.get(field), str):
                 f[field] = f[field].replace(" (fix_mode_smith.bat)", "")
@@ -142,7 +142,9 @@ def score_parts(flags: list, as_open: dict) -> list[dict]:
     return out
 
 
-FIXABLE_WORDS = "I fix this kind of thing myself"       # from checks.security.WATCH_ONLY_NOTE (a test keeps them equal)
+# How Smith says "I could put this right myself": checks.security.WATCH_ONLY_NOTE for one flag, triage.group_findings
+# for a group. A test keeps these equal to the sentences the engine really writes.
+FIXABLE_WORDS = ("I fix this kind of thing myself", "I fix the ones I may fix myself")
 
 CHECK_WORDS = {"security": "Key copies and startup scripts", "exposure": "Open doors and autostarts",
                "leaks": "Keys leaked into files", "deps": "Add-ons with known holes", "shared": "The shared fleet folder",

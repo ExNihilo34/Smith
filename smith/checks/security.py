@@ -287,7 +287,7 @@ def scan(ctx) -> None:
         loose = [ln.strip() for ln in req.splitlines()
                  if ln.strip() and not ln.strip().startswith(("#", "-")) and "==" not in ln]
         if loose:
-            findings.append(dict(key=f"security.unpinned.{name}", level="info",
+            findings.append(dict(key=f"security.unpinned.{name}", level="info", where=str(Path(code) / "requirements.txt"),
                                  title=f"{name} installs {len(loose)} add-on{'s' if len(loose) != 1 else ''} without a fixed version",
                                  detail="If one of them were hijacked, the next setup would pull it in. Pin exact versions (==) once things work."))
 

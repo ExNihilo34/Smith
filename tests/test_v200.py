@@ -86,6 +86,36 @@ class GroupingTests(EngineCase):
                                       engine.Finding)
         self.assertEqual([f.key for f in found], ["zapp.down", "security.zip_keys.1"])
 
+    def test_3210_unpinned_addons_are_one_line_and_the_takeover_is_silent(self):
+        def per_agent(c):
+            for name, n in (("Claudia", 6), ("Key", 6), ("Zapp", 7)):
+                c.flag(f"security.unpinned.{name}", "Smith", "info", f"{name} installs {n} add-ons without a fixed version",
+                       "d", f"C:\\AI Agent\\{name}\\requirements.txt")
+
+        self.tick(lambda c: None, NOW)
+        state = self.state_now()
+        state["schema"] = 2                                  # the memory of 3.20.0: one open flag per agent
+        for name in ("Claudia", "Key", "Zapp"):
+            state.setdefault("open", {})[f"security.unpinned.{name}"] = {
+                "first_seen": NOW - 9 * DAY, "last_seen": NOW, "posted": NOW - 9 * DAY, "missing": 0, "level": "info",
+                "title": f"{name} installs add-ons without a fixed version", "detail": "", "where": "", "agent": "Smith",
+                "stale": False}
+        (self.home / "data" / "state.json").write_text(json.dumps(state), encoding="utf-8")
+        before = len(self.rec.messages)
+        self.tick(per_agent, NOW + 120)
+        self.tick(per_agent, NOW + 240)
+        self.tick(per_agent, NOW + 360)
+        self.assertEqual(len(self.rec.messages), before, "nothing is posted because of the regrouping")
+        state = self.state_now()
+        self.assertEqual(state["schema"], 3)
+        mine = {k: v for k, v in state["open"].items() if k.startswith("security.unpinned")}
+        self.assertEqual(list(mine), ["security.unpinned"])
+        self.assertEqual(mine["security.unpinned"]["count"], 3)
+        self.assertEqual(mine["security.unpinned"]["first_seen"], NOW - 9 * DAY, "it keeps its age")
+        flag = next(f for f in self.status()["flags"] if f["key"] == "security.unpinned")
+        self.assertEqual(flag["title"], "3 agents install add-ons without a fixed version")
+        self.assertIn("Zapp\\requirements.txt", flag["detail"])
+
     def test_taking_over_from_1x_is_silent(self):
         self.tick(lambda c: None, NOW)
         state = self.state_now()

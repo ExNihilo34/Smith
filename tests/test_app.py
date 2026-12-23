@@ -389,14 +389,19 @@ class ConvenienceTests(EngineCase):
 
     def test_a_flag_smith_could_fix_itself_says_so(self):
         from smith.checks import security
-        self.assertIn(api.FIXABLE_WORDS, security.WATCH_ONLY_NOTE)
+        self.assertIn(api.FIXABLE_WORDS[0], security.WATCH_ONLY_NOTE)
         self.assertIn(" (fix_mode_smith.bat)", security.WATCH_ONLY_NOTE)
 
         def flags(c):
             c.flag("security.stray", "Smith", "warning", "Stray key copies", "Two copies.\n" + security.WATCH_ONLY_NOTE)
             c.flag("leak.log", "Smith", "warning", "A log holds a key", "Nothing I can fix.")
+            for i in range(2):                                # a group: the engine writes its own sentence for it
+                c.flag(f"security.zip_keys.{i}", "Smith", "warning", "A zip holds 1 key file",
+                       security.WATCH_ONLY_NOTE, f"z{i}.zip")
         self.tick(flags, NOW)
         by_key = {f["key"]: f for f in api.snapshot(self.home, NOW)["flags"]}
+        self.assertTrue(by_key["security.zip_keys"]["fixable"], "the group's wording is recognised too")
+        self.assertNotIn(".bat", by_key["security.zip_keys"]["detail"])
         self.assertTrue(by_key["security.stray"]["fixable"])
         self.assertFalse(by_key["leak.log"]["fixable"])
         self.assertNotIn(".bat", by_key["security.stray"]["detail"], "in the app the switch is a button")

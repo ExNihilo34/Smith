@@ -696,11 +696,11 @@ def _tick(store: HomeStore, root, now, notifier, checks) -> dict:
     began = time.perf_counter()
     state, first_run = load_state(store)
     notifier = notifier or notify.Notifier(config.load_env(store.home))
-    if state.get("schema", 1) < 2:                # 1.x's memory: fold the per-item flags into their groups, once
+    if state.get("schema", 1) < 3:                # older memory: fold per-item flags into their groups, once, silently
         folded = 0 if first_run else triage.migrate_open(state.setdefault("open", {}), now)
-        state["schema"] = 2
+        state["schema"] = 3                       # 2 = the groups of 2.0.0, 3 = plus "add-ons without a fixed version"
         if folded:
-            log.info("Smith 2.0.0 took over: %d open flags were folded into their groups.", folded)
+            log.info("Smith %s took over: %d open flags were folded into their groups.", __version__, folded)
 
     paused = store.exists("PAUSED")
     last = state.get("last_tick")

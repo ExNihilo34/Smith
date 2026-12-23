@@ -43,6 +43,11 @@ GROUPS = [
     dict(prefix="security.startup_missing.", key="security.startup_missing",
          one="A startup script has disappeared", many="{n} startup scripts have disappeared",
          detail="A Windows task still starts them. If you removed them on purpose, run approve_smith.bat."),
+    dict(prefix="security.unpinned.", key="security.unpinned",          # 3.21.0: one line instead of one per agent
+         one="An agent installs add-ons without a fixed version",
+         many="{n} agents install add-ons without a fixed version",
+         detail="If one of those add-ons were hijacked, the next setup would pull it in. Pin exact versions (==) "
+                "in each requirements.txt once things work; ask Claude to do it in the agent's next update."),
     dict(prefix="security.agent_mode.", key="security.agent_mode",
          one="Agent Mode has a launch command set", many="Agent Mode has {n} launch commands set",
          detail="agent_mode_windows.py will run that command with your full rights. "
