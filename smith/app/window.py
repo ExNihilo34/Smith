@@ -86,6 +86,10 @@ class App:
             self.prefs.get("screen") if self.prefs.get("screen") in names else "overview"
         self.flag_filter = "open"
         self.search = ""
+        self._ring_from = 0                 # the score ring sweeps up from zero when the app opens
+        self._last_score = None
+        self.cursor = None                  # the flag the arrow keys are on
+        self._cards: dict = {}
         self.visible = visible
         self.expanded: set = set()
         self.output = ("", "Nothing has been run yet. Choose an action above and its words appear here.")
@@ -98,11 +102,17 @@ class App:
         self.show(self.screen)
         self.root.bind_all("<MouseWheel>", self._wheel)
         self.root.bind("<F5>", lambda _e: self.refresh(force=True))
+        self.root.bind("<Down>", lambda e: None if isinstance(e.widget, (tk.Entry, tk.Text)) else self.move_cursor(1))
+        self.root.bind("<Up>", lambda e: None if isinstance(e.widget, (tk.Entry, tk.Text)) else self.move_cursor(-1))
+        self.root.bind("<Return>", lambda e: None if isinstance(e.widget, (tk.Entry, tk.Text, ui.Button)) else self.key_enter())
+        self.root.bind("<Control-f>", lambda _e: self.focus_search())
         for i, (name, _t, _g) in enumerate(SCREENS, 1):
             self.root.bind(f"<Control-Key-{i}>", lambda _e, n=name: self.show(n))
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(1500, self._poll)
         self.root.after(150, self._drain)
+        self.root.after(300, self._clock)
+        self.said = ""
 
     def _restore_place(self, sw, sh):
         """Open where and as large as the owner left it, if that still fits on the screen."""
@@ -168,11 +178,11 @@ class App:
         self._subtitle.pack(anchor="w", pady=(px(2), 0))
         self._actions = tk.Frame(head, bg=ui.BG)
         self._actions.pack(side="right", anchor="n", pady=(px(4), 0))
-        self._toast = tk.Frame(main, bg=ui.BG, height=px(34))
-        self._toast.pack(side="bottom", fill="x", padx=px(30), pady=(0, px(10)))
-        self._toast.pack_propagate(False)
-        self._toast_label = ui.label(self._toast, "", "small", ui.MUTED)
-        self._toast_label.pack(side="left")
+        self._main = main
+        self._toast = tk.Frame(main, bg=ui.BG)          # floats over the bottom edge only while it has something to say
+        self._toast_pill = None
+        self._beat = tk.Canvas(main, bg=ui.BG, height=px(2), highlightthickness=0, bd=0)
+        self._beat.pack(side="bottom", fill="x", padx=px(30), pady=(px(6), px(14)))
         self.scroll = ui.Scroll(main)
         self.scroll.pack(fill="both", expand=True, padx=(px(30), px(12)), pady=(px(10), 0))
 
@@ -214,6 +224,9 @@ class App:
     def refresh(self, force: bool = False):
         snap = api.snapshot(self.home)
         changed = snap["fingerprint"] != self.snap["fingerprint"]
+        old, new = self.snap["score"].get("value"), snap["score"].get("value")
+        if changed and old != new and self.snap["ok"]:
+            self._ring_from = int(old or 0)
         self.snap = snap
         if changed or force:
             self._render(keep_scroll=True)
@@ -264,10 +277,44 @@ class App:
         self.scroll.wheel(event.delta)
 
     def toast(self, text: str, level: str = "ok"):
-        self._toast_label.configure(text=text, fg=ui.LEVEL.get(level, ui.MUTED))
+        """A short answer to a click, shown as a pill at the bottom for a few seconds."""
+        self.said = text
+        self._clear_toast()
+        color = ui.LEVEL.get(level, ui.MUTED)
+        pill = ui.Card(self._toast, fill=ui.CARD_HI, border=ui.mix(ui.CARD_HI, color, 0.45), radius=10, pad=9)
+        ui.dot(pill.body, color, 8, bg=ui.CARD_HI).pack(side="left")
+        ui.label(pill.body, text, "small", ui.TEXT, bg=ui.CARD_HI, wrap=True).pack(side="left", fill="x", expand=True, padx=(px(8), 0))
+        pill.pack(fill="x")
+        self._toast.place(in_=self._main, relx=0, rely=1.0, x=px(30), y=-px(26), anchor="sw", relwidth=1.0, width=-px(72))
+        self._toast.lift()
+        self._toast_pill = pill
+        self._toast_after = self.root.after(8000, self._clear_toast)
+
+    def _clear_toast(self):
         if self._toast_after:
             self.root.after_cancel(self._toast_after)
-        self._toast_after = self.root.after(9000, lambda: self._toast_label.configure(text=""))
+            self._toast_after = None
+        if self._toast_pill is not None and self._toast_pill.winfo_exists():
+            self._toast_pill.destroy()
+        self._toast_pill = None
+        self._toast.place_forget()
+
+    def _clock(self):
+        """Once a second: the thin line above the bottom edge fills until Smith's next look is due."""
+        try:
+            s = self.snap
+            w, h = self._beat.winfo_width(), self._beat.winfo_height()
+            self._beat.delete("all")
+            self._beat.create_rectangle(0, 0, w, h, fill=ui.LINE, outline="")
+            if s["ok"] and not s["paused"] and s["looked_ts"]:
+                age = time.time() - s["looked_ts"]
+                share = min(1.0, max(0.0, age / api.LOOK_EVERY_S))
+                late = age > api.LOOK_EVERY_S + 45
+                self._beat.create_rectangle(0, 0, int(w * share), h, outline="",
+                                            fill=ui.LEVEL["warning"] if late else ui.mix(ui.ACCENT_DIM, ui.ACCENT, share))
+                self._foot_when.configure(text=f"Last look {api.util.age_words(age)} ago\nSmith {s['version']}")
+        finally:
+            self.root.after(1000, self._clock)
 
     # ------------------------------------------------------------------ small builders
     def _section(self, parent, text, note=""):
@@ -285,11 +332,16 @@ class App:
     def _tiles(self, parent, items):
         grid = tk.Frame(parent, bg=ui.BG)
         grid.pack(fill="x")
-        for i, (name, value, color) in enumerate(items):
+        for i, item in enumerate(items):
+            name, value, color = item[:3]
             grid.columnconfigure(i, weight=1, uniform="tiles")
             card = ui.Card(grid, pad=14)
             card.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else px(5), 0 if i == len(items) - 1 else px(5)))
-            ui.label(card.body, str(value), "stat", color).pack(anchor="w")
+            top = tk.Frame(card.body, bg=ui.CARD)
+            top.pack(fill="x")
+            ui.label(top, str(value), "stat", color).pack(side="left")
+            if len(item) > 3:
+                ui.glyph(top, item[3], ui.FAINT if color == ui.STRONG else color, "icon").pack(side="right", anchor="n", pady=(px(4), 0))
             ui.label(card.body, name, "small", ui.MUTED).pack(anchor="w", pady=(px(2), 0))
 
     def _empty(self, parent, title, text, glyph="ok"):
@@ -308,12 +360,17 @@ class App:
         hero = self._card(body, pad=22)
         value = int(s["score"].get("value") or 0)
         color = ui.score_color(value) if s["ok"] else ui.LEVEL["off"]
-        size = px(132)
+        size = px(168)
         ring = tk.Canvas(hero.body, width=size, height=size, bg=ui.CARD, highlightthickness=0)
         ring.pack(side="left")
-        ring.create_image(0, 0, anchor="nw", image=ui.ring_image(ring, size, px(11), value / 100 if s["ok"] else 0, color))
-        ring.create_text(size // 2, size // 2 - px(5), text=str(value) if s["ok"] else "–", font=F["num"], fill=ui.STRONG)
+        shown = value if s["ok"] else 0
+        start = self._ring_from if self._ring_from is not None and self.visible else shown
+        pic = ring.create_image(0, 0, anchor="nw", image=ui.ring_image(ring, size, px(11), start / 100, color, glow=0.14))
+        num = ring.create_text(size // 2, size // 2 - px(5), text=str(start) if s["ok"] else "\u2013", font=F["num"], fill=ui.STRONG)
         ring.create_text(size // 2, size // 2 + px(27), text="OF 100", font=F["cap"], fill=ui.MUTED)
+        if start != shown:
+            self._animate_ring(ring, pic, num, start, shown, color, size)
+        self._ring_from = None
         words = tk.Frame(hero.body, bg=ui.CARD)
         words.pack(side="left", fill="both", expand=True, padx=(px(26), 0))
         ui.label(words, "SECURITY SCORE  ·  " + str(s["score"].get("grade", "")).upper(), "cap", color).pack(anchor="w", pady=(px(8), 0))
@@ -328,10 +385,10 @@ class App:
             ui.Chip(chips, text, col).pack(side="left", padx=(0, px(8)))
 
         tk.Frame(body, bg=ui.BG, height=px(2)).pack()
-        self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG),
-                           ("Need you now", s["open_critical"], ui.LEVEL["critical"] if s["open_critical"] else ui.STRONG),
-                           ("Accepted by you", s["accepted_flags"], ui.STRONG),
-                           ("Messages today", s["messages_today"], ui.STRONG)])
+        self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG, "flag"),
+                           ("Need you now", s["open_critical"], ui.LEVEL["critical"] if s["open_critical"] else ui.STRONG, "warn"),
+                           ("Accepted by you", s["accepted_flags"], ui.STRONG, "ok"),
+                           ("Messages today", s["messages_today"], ui.STRONG, "send")])
 
         self._section(body, "Do next", "most serious and oldest first")
         if not s["do_next"]:
@@ -370,6 +427,17 @@ class App:
         elif s["paused"]:
             self._empty(body, "Paused", "Smith is not watching the fleet while it is paused.", "pause")
 
+    def _animate_ring(self, ring, pic, num, start, end, color, size, step=0, steps=9):
+        """Sweep the score ring from where it was to where it is (about two thirds of a second)."""
+        if not ring.winfo_exists():
+            return
+        step += 1
+        value = start + (end - start) * ui.ease_out(step / steps)
+        ring.itemconfigure(pic, image=ui.ring_image(ring, size, px(11), value / 100, color, glow=0.14))
+        ring.itemconfigure(num, text=str(int(round(value))))
+        if step < steps:
+            self.root.after(28, lambda: self._animate_ring(ring, pic, num, start, end, color, size, step, steps))
+
     # ------------------------------------------------------------------ flags
     def _screen_flags(self, body):
         s = self.snap
@@ -382,12 +450,14 @@ class App:
                       bg=ui.BG, small=True).pack(side="left", padx=(0, px(8)))
         box = ui.Search(bar, self.search, "Search flags", self.set_search)
         box.pack(side="right")
+        self._search_box = box
         self._flag_list = tk.Frame(body, bg=ui.BG)
         self._flag_list.pack(fill="x")
         self._fill_flags()
 
     def _fill_flags(self):
         body = self._flag_list
+        self._cards = {}
         for child in body.winfo_children():
             child.destroy()
         rows = api.search_flags(api.filter_flags(self.snap["flags"], self.flag_filter), self.search)
@@ -401,6 +471,29 @@ class App:
         for f in rows:
             self._flag_card(body, f)
 
+    def move_cursor(self, step: int):
+        """Arrow keys on the Flags screen: walk through the list; Enter opens or closes the flag."""
+        if self.screen != "flags" or not self._cards:
+            return
+        keys = list(self._cards)
+        at = keys.index(self.cursor) if self.cursor in keys else (-1 if step > 0 else len(keys))
+        new = keys[max(0, min(len(keys) - 1, at + step))]
+        old, self.cursor = self.cursor, new
+        if old in self._cards and self._cards[old].winfo_exists():
+            self._cards[old].recolor(border=ui.LINE)
+        card = self._cards[new]
+        card.recolor(border=ui.ACCENT)
+        self.root.update_idletasks()
+        total = max(1, self.scroll.body.winfo_height())
+        top = card.winfo_rooty() - self.scroll.body.winfo_rooty()
+        first, last = self.scroll.canvas.yview()
+        if top / total < first or (top + card.winfo_height()) / total > last:
+            self.scroll.canvas.yview_moveto(max(0.0, (top - px(12)) / total))
+
+    def key_enter(self):
+        if self.screen == "flags" and self.cursor in self._cards:
+            self.toggle(self.cursor)
+
     def set_search(self, text):
         text = text.strip()
         if text != self.search:
@@ -412,6 +505,11 @@ class App:
         col = ui.LEVEL[f["level"]] if not f["accepted"] else ui.LEVEL["off"]
         is_open = f["key"] in self.expanded
         card = self._card(body, accent=col, pady=4, pad=14)
+        self._cards[f["key"]] = card
+        if f["key"] == self.cursor:
+            card.border = ui.ACCENT
+        ui.hover(card, lambda c=card, k=f["key"]: c.winfo_exists() and c.recolor(border=ui.ACCENT if k == self.cursor else ui.LINE_HI),
+                 lambda c=card, k=f["key"]: c.winfo_exists() and c.recolor(border=ui.ACCENT if k == self.cursor else ui.LINE))
         top = tk.Frame(card.body, bg=ui.CARD, cursor="hand2")
         top.pack(fill="x")
         chip = ui.Chip(top, "Accepted" if f["accepted"] else api.LEVEL_WORD[f["level"]], col)
@@ -453,6 +551,11 @@ class App:
             ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True).pack(side="left")
         ui.Button(row, "Copy", lambda flag=f: self.copy(api.flag_text(flag), "The flag is on the clipboard, ready to paste."),
                   "quiet", "copy", small=True).pack(side="right")
+
+    def focus_search(self):
+        if self.screen != "flags":
+            self.show("flags")
+        self._search_box.entry.focus_set()
 
     def copy(self, text, said="Copied."):
         self.root.clipboard_clear()
@@ -617,8 +720,20 @@ class App:
         text = tk.Text(card.body, height=max(4, min(22, len(lines) + 1)), bg=ui.FIELD, fg="#a9c4ad", font=F["mono"], bd=0,
                        highlightthickness=0, wrap="word", selectbackground=ui.ACCENT_DIM, selectforeground=ui.STRONG, padx=0, pady=0)
         text.pack(fill="x")
-        text.insert("end", ("Working, this takes a few seconds ..." if self.busy else self.output[1]))
+        text.insert("end", ("Working" if self.busy else self.output[1]))
         text.configure(state="disabled")
+        if self.busy:
+            self._working(text, 0)
+
+    def _working(self, text, n):
+        """Three dots that come and go while a job runs, so the window never looks frozen."""
+        if not self.busy or not text.winfo_exists():
+            return
+        text.configure(state="normal")
+        text.delete("1.0", "end")
+        text.insert("end", "Working" + " ." * (n % 4) + "\n\nThis takes a few seconds. You can keep using the app.")
+        text.configure(state="disabled")
+        self.root.after(400, lambda: self._working(text, n + 1))
 
     def run_job(self, job: str, confirm=None):
         if self.busy:
@@ -711,7 +826,8 @@ class App:
         self._section(body, "Keyboard")
         card = self._card(body)
         for keys, what in (("Ctrl + 1 to 6", "Switch between the screens"), ("F5", "Read Smith's newest look again"),
-                           ("Esc in the search box", "Clear the search"), ("Mouse wheel", "Scroll")):
+                           ("Ctrl + F", "Search the flags"), ("Esc in the search box", "Clear the search"),
+                           ("Up and Down, then Enter", "Walk through the flags and open one"), ("Mouse wheel", "Scroll")):
             row = tk.Frame(card.body, bg=ui.CARD)
             row.pack(fill="x", pady=px(3))
             ui.label(row, keys, "bold", ui.TEXT, width=26).pack(side="left")

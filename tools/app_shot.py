@@ -71,6 +71,7 @@ def main(argv) -> int:
     screens = argv[3:] or [s[0] for s in window.SCREENS]
     app = window.App(home)
     app.root.attributes("-topmost", True)
+    app._ring_from = None                      # pictures show the finished ring, not the opening sweep
     for name in screens:
         extra = None
         if ":" in name:
@@ -82,7 +83,11 @@ def main(argv) -> int:
             app.root.update()
             app.scroll.canvas.yview_moveto(1.0)
         else:
+            app._ring_from = None
             app.show(name)
+        if extra == "toast":
+            app.toast("Accepted until it grows or gets more serious.", "ok")
+            app.move_cursor(1)
         for _ in range(3):
             app.root.update_idletasks()
             app.root.update()

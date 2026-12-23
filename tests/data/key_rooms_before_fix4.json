@@ -1,0 +1,672 @@
+{
+ "shipped key away_never_started": [
+  [
+   [
+    3600,
+    "heartbeat.Key.away.12-07 09:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key's 9:00 AM run did not happen while the PC was off or asleep. It runs again at 9:00 PM.\nSmith was not looking then either, so this is not called a fault.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ]
+  ]
+ ],
+ "shipped key away_stopped_early": [
+  [
+   [
+    3120,
+    "heartbeat.Key.away.12-07 09:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key's 9:00 AM run ended at 9:10 AM when the PC went off or to sleep.\nSmith was not looking then either, so this is not called a fault.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ]
+  ]
+ ],
+ "shipped key gone_quiet_in_window": [
+  [
+   [
+    1560,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 19 minutes ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 AM to 9:30 AM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    1560,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ],
+   [
+    1920,
+    {
+     "heartbeat.Key.stale": "Key stopped early in its 9:00 AM run"
+    }
+   ]
+  ]
+ ],
+ "shipped key missed_then_cleared": [
+  [
+   [
+    720,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 11.7 hours ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 AM to 9:30 AM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ],
+   [
+    43800,
+    "heartbeat.Key.stale",
+    "warning",
+    true,
+    "✅ **Key**: cleared after 12.0 hours: Key missed its 9:00 AM run"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    720,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ],
+   [
+    2040,
+    {
+     "heartbeat.Key.stale": "Key missed its 9:00 AM run"
+    }
+   ],
+   [
+    43800,
+    {}
+   ]
+  ]
+ ],
+ "shipped key open_flag_overnight": [
+  [
+   [
+    600,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 11.7 hours ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 PM to 9:30 PM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    600,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ]
+  ]
+ ],
+ "shipped key starting_late": [
+  [],
+  [
+   [
+    0,
+    {}
+   ]
+  ]
+ ],
+ "shipped key stopped_early": [
+  [
+   [
+    2640,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key stopped early in its 9:00 AM run\nKey is meant to run from 9:00 AM to 9:30 AM (Windows task 'Key'). It started, but its last sign of life was at 9:16 AM, 18 minutes ago, well before the end. It runs next at 9:00 PM. If the PC was off or asleep at 9:16 AM, nothing is wrong. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    2640,
+    {
+     "heartbeat.Key.stale": "Key stopped early in its 9:00 AM run"
+    }
+   ]
+  ]
+ ],
+ "shipped key switch_after_sleep": [
+  [
+   [
+    10920,
+    "heartbeat.Key.away.12-07 09:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key's 9:00 AM run ended at 9:11 AM when the PC went off or to sleep.\nSmith was not looking then either, so this is not called a fault.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ],
+   [
+    14520,
+    "heartbeat.Key.switched.0fc70f4ade6cd80e.12-07 13:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key was switched from 2.1.0 to 2.3.0\nThis is what an install or a rollback looks like. Nothing to do if you or Claude did it.\nSeen in: `C:\\AI Agent\\Key_v1.0.0\\CURRENT`"
+   ],
+   [
+    43800,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 29.8 days ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 PM to 9:30 PM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v1.0.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    43800,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ]
+  ]
+ ],
+ "shipped rooms desk": [
+  [
+   "09:00",
+   null,
+   []
+  ],
+  [
+   "09:02",
+   null,
+   []
+  ],
+  [
+   "09:04",
+   null,
+   []
+  ],
+  [
+   "09:06",
+   null,
+   []
+  ],
+  [
+   "09:08",
+   null,
+   []
+  ],
+  [
+   "09:10",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.7 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   []
+  ],
+  [
+   "09:12",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.7 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   [
+    [
+     "shared.desk.stale.Smith",
+     "warning",
+     "🟠 **Smith**: Smith is alive but has stopped updating its shared notes\nSmith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.7 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays.\nSeen in: `C:\\AI Agent\\fleet\\partners\\desk_Smith.json`"
+    ]
+   ]
+  ],
+  [
+   "09:14",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.8 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   []
+  ],
+  [
+   "09:16",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.8 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   []
+  ],
+  [
+   "14:00",
+   null,
+   []
+  ],
+  [
+   "14:04",
+   null,
+   [
+    [
+     "shared.desk.stale.Smith",
+     "warning",
+     "✅ **Smith**: cleared after 4.9 hours: Smith is alive but has stopped updating its shared notes"
+    ]
+   ]
+  ],
+  [
+   "14:08",
+   null,
+   []
+  ],
+  [
+   "14:12",
+   null,
+   []
+  ],
+  [
+   "14:16",
+   null,
+   []
+  ],
+  [
+   "14:20",
+   null,
+   []
+  ],
+  [
+   "14:24",
+   null,
+   []
+  ],
+  [
+   "14:28",
+   null,
+   []
+  ]
+ ],
+ "shipped rooms status 14:00": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 4.5 hours ago)",
+  "    Key: off by schedule until 9:00 PM (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: off by schedule until 9:00 PM (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms: Smith's chat seat is off by schedule until 9:00 PM; it sits in #break_room and #meeting_room 9:00 to 9:30 AM and PM."
+ ],
+ "shipped rooms status 9:02 fresh": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 0 seconds ago)",
+  "    Key: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms (20 seconds ago): #break_room on, #meeting_room on, voice on (m), spent today $0.01 of $0.30"
+ ],
+ "shipped rooms status 9:02 none": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 0 seconds ago)",
+  "    Key: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms: Smith's chat seat is starting its 9:00 AM to 9:30 AM window; it sits in #break_room and #meeting_room 9:00 to 9:30 AM and PM."
+ ],
+ "shipped rooms status 9:20": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 0 seconds ago)",
+  "    Key: should be on now (9:00 AM to 9:30 AM) (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: should be on now (9:00 AM to 9:30 AM) (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms (20 minutes ago): #break_room on, #meeting_room on, voice on (m), spent today $0.01 of $0.30",
+  "  !! The rooms program has not reported for a while. Double-click start_smith.bat."
+ ],
+ "v1.1.0 key away_never_started": [
+  [
+   [
+    3600,
+    "heartbeat.Key.away.12-07 09:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key's 9:00 AM run did not happen while the PC was off or asleep. It runs again at 9:00 PM.\nSmith was not looking then either, so this is not called a fault.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ]
+  ]
+ ],
+ "v1.1.0 key away_stopped_early": [
+  [
+   [
+    3120,
+    "heartbeat.Key.away.12-07 09:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key's 9:00 AM run ended at 9:10 AM when the PC went off or to sleep.\nSmith was not looking then either, so this is not called a fault.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ]
+  ]
+ ],
+ "v1.1.0 key gone_quiet_in_window": [
+  [
+   [
+    1560,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 19 minutes ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 AM to 9:30 AM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    1560,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ],
+   [
+    1920,
+    {
+     "heartbeat.Key.stale": "Key stopped early in its 9:00 AM run"
+    }
+   ]
+  ]
+ ],
+ "v1.1.0 key missed_then_cleared": [
+  [
+   [
+    720,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 11.7 hours ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 AM to 9:30 AM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ],
+   [
+    43800,
+    "heartbeat.Key.stale",
+    "warning",
+    true,
+    "✅ **Key**: cleared after 12.0 hours: Key missed its 9:00 AM run"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    720,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ],
+   [
+    2040,
+    {
+     "heartbeat.Key.stale": "Key missed its 9:00 AM run"
+    }
+   ],
+   [
+    43800,
+    {}
+   ]
+  ]
+ ],
+ "v1.1.0 key open_flag_overnight": [
+  [
+   [
+    600,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 11.7 hours ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 PM to 9:30 PM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    600,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ]
+  ]
+ ],
+ "v1.1.0 key starting_late": [
+  [],
+  [
+   [
+    0,
+    {}
+   ]
+  ]
+ ],
+ "v1.1.0 key stopped_early": [
+  [
+   [
+    2640,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key stopped early in its 9:00 AM run\nKey is meant to run from 9:00 AM to 9:30 AM (Windows task 'Key'). It started, but its last sign of life was at 9:16 AM, 18 minutes ago, well before the end. It runs next at 9:00 PM. If the PC was off or asleep at 9:16 AM, nothing is wrong. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    2640,
+    {
+     "heartbeat.Key.stale": "Key stopped early in its 9:00 AM run"
+    }
+   ]
+  ]
+ ],
+ "v1.1.0 key switch_after_sleep": [
+  [
+   [
+    10920,
+    "heartbeat.Key.away.12-07 09:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key's 9:00 AM run ended at 9:11 AM when the PC went off or to sleep.\nSmith was not looking then either, so this is not called a fault.\nSeen in: `C:\\AI Agent\\Key_v2.1.0\\health.json`"
+   ],
+   [
+    14520,
+    "heartbeat.Key.switched.0fc70f4ade6cd80e.12-07 13:00:00",
+    "info",
+    false,
+    "🔵 **Key**: Key was switched from 2.1.0 to 2.3.0\nThis is what an install or a rollback looks like. Nothing to do if you or Claude did it.\nSeen in: `C:\\AI Agent\\Key_v1.0.0\\CURRENT`"
+   ],
+   [
+    43800,
+    "heartbeat.Key.stale",
+    "warning",
+    false,
+    "🟠 **Key**: Key has gone quiet\nIts last sign of life was 29.8 days ago (it normally reports every minute while it is on, 9:00 to 9:30 AM and PM). Key may have crashed or been closed. It should be on from 9:00 PM to 9:30 PM. Open the Key app to see if it is running. Windows starts it at 9:00 AM and 9:00 PM (task 'Key') and stops it at 9:30 AM and 9:30 PM.\nSeen in: `C:\\AI Agent\\Key_v1.0.0\\health.json`"
+   ]
+  ],
+  [
+   [
+    0,
+    {}
+   ],
+   [
+    43800,
+    {
+     "heartbeat.Key.stale": "Key has gone quiet"
+    }
+   ]
+  ]
+ ],
+ "v1.1.0 rooms desk": [
+  [
+   "09:00",
+   null,
+   []
+  ],
+  [
+   "09:02",
+   null,
+   []
+  ],
+  [
+   "09:04",
+   null,
+   []
+  ],
+  [
+   "09:06",
+   null,
+   []
+  ],
+  [
+   "09:08",
+   null,
+   []
+  ],
+  [
+   "09:10",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.7 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   []
+  ],
+  [
+   "09:12",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.7 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   [
+    [
+     "shared.desk.stale.Smith",
+     "warning",
+     "🟠 **Smith**: Smith is alive but has stopped updating its shared notes\nSmith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.7 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays.\nSeen in: `C:\\AI Agent\\fleet\\partners\\desk_Smith.json`"
+    ]
+   ]
+  ],
+  [
+   "09:14",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.8 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   []
+  ],
+  [
+   "09:16",
+   [
+    "warning",
+    "Smith is alive but has stopped updating its shared notes",
+    "Smith normally refreshes the notes it shares with the other agents about every minute. The last refresh was 11.8 hours ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. My chat seat (the 'Smith Rooms' program) is running, so it may be stuck. Tell Claude if this stays."
+   ],
+   []
+  ],
+  [
+   "14:00",
+   null,
+   []
+  ],
+  [
+   "14:04",
+   null,
+   [
+    [
+     "shared.desk.stale.Smith",
+     "warning",
+     "✅ **Smith**: cleared after 4.9 hours: Smith is alive but has stopped updating its shared notes"
+    ]
+   ]
+  ],
+  [
+   "14:08",
+   null,
+   []
+  ],
+  [
+   "14:12",
+   null,
+   []
+  ],
+  [
+   "14:16",
+   null,
+   []
+  ],
+  [
+   "14:20",
+   null,
+   []
+  ],
+  [
+   "14:24",
+   null,
+   []
+  ],
+  [
+   "14:28",
+   null,
+   []
+  ]
+ ],
+ "v1.1.0 rooms status 14:00": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 4.5 hours ago)",
+  "    Key: off by schedule until 9:00 PM (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: off by schedule until 9:00 PM (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms: Smith's chat seat is off by schedule until 9:00 PM; it sits in #break_room and #meeting_room 9:00 to 9:30 AM and PM."
+ ],
+ "v1.1.0 rooms status 9:02 fresh": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 0 seconds ago)",
+  "    Key: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms (20 seconds ago): #break_room on, #meeting_room on, voice on (m), spent today $0.01 of $0.30"
+ ],
+ "v1.1.0 rooms status 9:02 none": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 0 seconds ago)",
+  "    Key: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: starting its 9:00 AM to 9:30 AM window (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms: Smith's chat seat is starting its 9:00 AM to 9:30 AM window; it sits in #break_room and #meeting_room 9:00 to 9:30 AM and PM."
+ ],
+ "v1.1.0 rooms status 9:20": [
+  "    Key 2.1.0: off by schedule until 9:00 PM (last heartbeat 0 seconds ago)",
+  "    Key: should be on now (9:00 AM to 9:30 AM) (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "    Smith Rooms: should be on now (9:00 AM to 9:30 AM) (runs 9:00 AM to 9:30 AM and 9:00 PM to 9:30 PM)",
+  "  Rooms (20 minutes ago): #break_room on, #meeting_room on, voice on (m), spent today $0.01 of $0.30",
+  "  !! The rooms program has not reported for a while. Double-click start_smith.bat."
+ ]
+}

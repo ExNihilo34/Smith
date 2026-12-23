@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.1.0** (run 2). Installed on this PC: see "Installed" below.
+**3.2.0** (run 3). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -61,13 +61,25 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Found by a test: a damaged status.json with a list where a table belongs crashed the snapshot. Fixed.
 - Tests: 12 more (history, search, copy, prefs, icon, cache move, old-memory migration, window search).
 
+### Run 3: v3.2.0 (polish, keyboard, packaging fix)
+- Look: larger glowing score ring that sweeps to its value; icon tiles; floating answer pill; "next look" line;
+  hover light on flags; moving dots while a job runs.
+- Ease: Up/Down/Enter through the flags, Ctrl+F to search.
+- BROKE AND FIXED: the install of 3.0.0 stopped at the self-test gate (4 errors): `.gitignore` said `data/`, which
+  also hid `smith/data` and `tests/data` from git. Nothing was installed; 2.0.0 kept running. `.gitignore` now only
+  names the home-level folders, the three files are in git, and `tools/make_package.py` builds every install from
+  the commit so this cannot hide again. Tags v2.0.0, v3.0.0 and v3.1.0 therefore lack those three files
+  (history is not rewritten); v3.2.0 is the first complete tag.
+- Tests: 5 more (glow, easing, arrow keys, answer pill and clock, ring sweep).
+
 ## Test results
 
 | Version | Tests | Result |
 |---|---|---|
 | 2.0.0 | 493 | OK |
-| 3.0.0 | 513 | OK (installer run) |
-| 3.1.0 | 525 | see Installed |
+| 3.0.0 | 513 | 4 errors, 1 failure at the installer gate (missing data files; see run 3). Not installed. |
+| 3.1.0 | 525 | not run in full (same cause) |
+| 3.2.0 | 530 | see Installed |
 
 ## Installed
 

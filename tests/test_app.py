@@ -284,6 +284,20 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(rows[24][24], "#000000", "the middle stays background")
         self.assertGreater(len({c for row in rows for c in row}), 3, "edges are blended, not jagged")
 
+    def test_the_glow_lights_only_the_lit_part_and_fades(self):
+        plain = ui.ring_rows(64, 6, 0.5, "#00ff00", "#222222", "#000000")
+        glow = ui.ring_rows(64, 6, 0.5, "#00ff00", "#222222", "#000000", glow=0.3)
+        self.assertEqual((len(glow), len(glow[0])), (64, 64))
+        tinted = [c for row in glow for c in row if c not in ("#000000", "#00ff00", "#222222")]
+        self.assertGreater(len(tinted), sum(1 for row in plain for c in row if c not in ("#000000", "#00ff00", "#222222")))
+        self.assertEqual(glow[32][2][1:3], "00", "no light on the unlit half")
+        self.assertNotEqual(glow[32][61], "#000000", "light next to the lit half")
+        self.assertEqual(ui.ring_rows(64, 6, 0, "#00ff00", "#222222", "#000000", glow=0.3)[32][61], "#000000")
+
+    def test_easing_starts_fast_and_ends_at_rest(self):
+        self.assertEqual((ui.ease_out(0), ui.ease_out(1), ui.ease_out(5)), (0, 1, 1))
+        self.assertGreater(ui.ease_out(0.5), 0.5)
+
     def test_corners_mirror(self):
         nw = ui.corner_rows(8, "#111111", "#333333", "#000000", "nw")
         se = ui.corner_rows(8, "#111111", "#333333", "#000000", "se")
@@ -370,6 +384,53 @@ class WindowTests(EngineCase):
         app.root.clipboard_append = put.append
         app.copy("hello from smith")
         self.assertEqual(put, ["hello from smith"])
+
+    def test_arrow_keys_walk_the_flags_and_enter_opens_one(self):
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.refresh(force=True)
+        app.show("flags")
+        keys = list(app._cards)
+        self.assertEqual(len(keys), 3)
+        app.move_cursor(1)
+        self.assertEqual(app.cursor, keys[0])
+        app.move_cursor(1)
+        app.move_cursor(1)
+        app.move_cursor(1)                               # stops at the last one
+        self.assertEqual(app.cursor, keys[2])
+        self.assertEqual(app._cards[keys[2]].border, ui.ACCENT)
+        self.assertEqual(app._cards[keys[1]].border, ui.LINE)
+        app.move_cursor(-1)
+        app.key_enter()
+        self.assertIn(keys[1], app.expanded)
+        app.show("fleet")
+        app.move_cursor(1)                               # does nothing away from the Flags screen
+        self.assertEqual(app.cursor, keys[1])
+
+    def test_a_click_is_answered_in_words_and_the_clock_never_fails(self):
+        app, _window = self.build()
+        app.toast("Done.", "ok")
+        self.assertEqual(app.said, "Done.")
+        self.assertIsNotNone(app._toast_pill)
+        app._clear_toast()
+        self.assertIsNone(app._toast_pill)
+        app._clock()                                     # no finished look yet
+        self.tick(some_flags, time.time())
+        app.refresh(force=True)
+        app._clock()
+
+    def test_the_score_ring_sweeps_from_the_old_score_to_the_new(self):
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.refresh(force=True)
+        before = app.snap["score"]["value"]
+        api.accept(self.home, "security.zip_keys")
+        app.show("fleet")
+        app.refresh()
+        self.assertEqual(app._ring_from, before)
+        self.assertGreater(app.snap["score"]["value"], before)
+        app.show("overview")
+        self.assertIsNone(app._ring_from, "used up by drawing the overview")
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

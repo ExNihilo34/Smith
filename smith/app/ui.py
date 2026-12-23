@@ -132,11 +132,14 @@ def _clamp(v: float) -> float:
     return 0.0 if v < 0 else 1.0 if v > 1 else v
 
 
-def ring_rows(size: int, thick: float, frac: float, fg: str, track: str, bg: str) -> list[list[str]]:
-    """Pixel rows of a progress ring that starts at the top and runs clockwise, with round ends."""
+def ring_rows(size: int, thick: float, frac: float, fg: str, track: str, bg: str, glow: float = 0.0) -> list[list[str]]:
+    """Pixel rows of a progress ring that starts at the top and runs clockwise, with round ends.
+
+    glow (0..1) adds a soft light around the lit part; the ring then leaves a margin of 1.6 x thick for it."""
     frac = _clamp(frac)
     c = size / 2.0
-    rmid = c - thick / 2.0 - 1.0
+    reach = thick * 1.6 if glow else 0.0
+    rmid = c - thick / 2.0 - 1.0 - reach
     half = thick / 2.0
     sweep = frac * 2 * math.pi
     ex, ey = c + rmid * math.sin(sweep), c - rmid * math.cos(sweep)
@@ -150,10 +153,25 @@ def ring_rows(size: int, thick: float, frac: float, fg: str, track: str, bg: str
             dx = x + 0.5 - c
             d = math.hypot(dx, dy)
             ann = _clamp(half - abs(d - rmid) + 0.5)
+            base = bg
+            if glow and frac > 0:
+                away = abs(d - rmid) - half
+                if away < reach:
+                    near = 1.0
+                    if not full:
+                        t = math.atan2(dx, -dy)
+                        if t < 0:
+                            t += 2 * math.pi
+                        if t > sweep:                             # past the end of the arc: fade with the distance
+                            beyond = min(t - sweep, 2 * math.pi - t) * rmid
+                            near = max(0.0, 1.0 - beyond / reach)
+                    fall = (1.0 - max(0.0, away) / reach) * near
+                    if fall > 0:
+                        base = mix(bg, fg, glow * fall * fall)
             if ann <= 0:
-                row.append(bg)
+                row.append(base)
                 continue
-            col = mix(bg, track, ann)
+            col = mix(base, track, ann)
             if frac > 0:
                 if full:
                     cov = ann
@@ -218,9 +236,30 @@ def image(master: tk.Misc, key: tuple, make) -> tk.PhotoImage:
     return img
 
 
-def ring_image(master, size, thick, frac, fg, track=LINE, bg=CARD):
+def ring_image(master, size, thick, frac, fg, track=LINE, bg=CARD, glow=0.0):
     frac = round(_clamp(frac), 2)
-    return image(master, ("ring", size, thick, frac, fg, track, bg), lambda: ring_rows(size, thick, frac, fg, track, bg))
+    return image(master, ("ring", size, thick, frac, fg, track, bg, glow),
+                 lambda: ring_rows(size, thick, frac, fg, track, bg, glow))
+
+
+def ease_out(t: float) -> float:
+    """0..1 to 0..1, fast first and gently to rest."""
+    t = _clamp(t)
+    return 1 - (1 - t) ** 3
+
+
+def hover(widget, enter, leave) -> None:
+    """Call enter() when the mouse comes over widget or anything inside it, leave() when it is really gone."""
+    def is_inside(event):
+        under = widget.winfo_containing(event.x_root, event.y_root)
+        while under is not None:
+            if under is widget:
+                return True
+            under = getattr(under, "master", None)
+        return False
+
+    widget.bind("<Enter>", lambda _e: enter(), add="+")
+    widget.bind("<Leave>", lambda e: None if is_inside(e) else leave(), add="+")
 
 
 def dot_image(master, size, color, bg, halo=None):

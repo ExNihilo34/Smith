@@ -1,0 +1,2024 @@
+{
+ "current": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 1555200.0,
+     "state": "down",
+     "version": "1.0.0",
+     "words": "no sign of life for 18.0 days"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 1555200.0,
+     "state": "down",
+     "version": "1.0.0",
+     "words": "no sign of life for 18.0 days"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Claudia.current",
+     "Claudia",
+     "warning",
+     "Claudia's version switch file is missing or empty",
+     "Every agent has a small file named CURRENT that says which version to run. Claudia's is missing or empty, so Claudia may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\Claudia\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Key.current",
+     "Key",
+     "warning",
+     "Key is switched to a version that is not on the PC",
+     "The switch file names Key_v9.9.9, but that folder does not exist. Key may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Key.stale",
+     "Key",
+     "warning",
+     "Key has gone quiet",
+     "Its last sign of life was 18.0 days ago (it normally reports every minute). Key may have crashed or been closed. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v1.0.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.NineS.current",
+     "NineS",
+     "warning",
+     "NineS's version switch file is missing or empty",
+     "Every agent has a small file named CURRENT that says which version to run. NineS's is missing or empty, so NineS may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\NineS\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.NineS.stale",
+     "NineS",
+     "warning",
+     "NineS has gone quiet",
+     "Its last sign of life was 18.0 days ago (it normally reports every minute). NineS may have crashed or been closed. Open the NineS app to see if it is running.",
+     "C:\\AI Agent\\NineS\\health.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 1555320.0,
+     "state": "down",
+     "version": "1.0.0",
+     "words": "no sign of life for 18.0 days"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 1555320.0,
+     "state": "down",
+     "version": "1.0.0",
+     "words": "no sign of life for 18.0 days"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Claudia.current",
+     "Claudia",
+     "warning",
+     "Claudia's version switch file is missing or empty",
+     "Every agent has a small file named CURRENT that says which version to run. Claudia's is missing or empty, so Claudia may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\Claudia\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Key.current",
+     "Key",
+     "warning",
+     "Key is switched to a version that is not on the PC",
+     "The switch file names Key_v9.9.9, but that folder does not exist. Key may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Key.stale",
+     "Key",
+     "warning",
+     "Key has gone quiet",
+     "Its last sign of life was 18.0 days ago (it normally reports every minute). Key may have crashed or been closed. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v1.0.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.NineS.current",
+     "NineS",
+     "warning",
+     "NineS's version switch file is missing or empty",
+     "Every agent has a small file named CURRENT that says which version to run. NineS's is missing or empty, so NineS may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\NineS\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.NineS.stale",
+     "NineS",
+     "warning",
+     "NineS has gone quiet",
+     "Its last sign of life was 18.0 days ago (it normally reports every minute). NineS may have crashed or been closed. Open the NineS app to see if it is running.",
+     "C:\\AI Agent\\NineS\\health.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  }
+ ],
+ "desks": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "shared.desk.stale.Key",
+     "Key",
+     "warning",
+     "Key is alive but has stopped updating its shared notes",
+     "Key normally refreshes the notes it shares with the other agents about every minute. The last refresh was 40 minutes ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. Open the Key app to see if it still answers, and tell Claude if this stays.",
+     "C:\\AI Agent\\fleet\\partners\\desk_Key.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "shared.desk.stale.Zapp",
+     "Zapp",
+     "warning",
+     "Zapp is alive but has stopped updating its shared notes",
+     "Zapp normally refreshes the notes it shares with the other agents about every minute. The last refresh was 40 minutes ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. Open the Zapp app to see if it still answers, and tell Claude if this stays.",
+     "C:\\AI Agent\\fleet\\partners\\desk_Zapp.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "shared.desk.stale.Key",
+     "Key",
+     "warning",
+     "Key is alive but has stopped updating its shared notes",
+     "Key normally refreshes the notes it shares with the other agents about every minute. The last refresh was 40 minutes ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. Open the Key app to see if it still answers, and tell Claude if this stays.",
+     "C:\\AI Agent\\fleet\\partners\\desk_Key.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "shared.desk.stale.Zapp",
+     "Zapp",
+     "warning",
+     "Zapp is alive but has stopped updating its shared notes",
+     "Zapp normally refreshes the notes it shares with the other agents about every minute. The last refresh was 40 minutes ago, although its 'I am alive' signal is fresh. Its main work loop may be stuck. Open the Zapp app to see if it still answers, and tell Claude if this stays.",
+     "C:\\AI Agent\\fleet\\partners\\desk_Zapp.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  }
+ ],
+ "empty": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": null,
+     "state": "unknown",
+     "version": null,
+     "words": "folder not found"
+    },
+    "Key": {
+     "age_s": null,
+     "state": "unknown",
+     "version": null,
+     "words": "folder not found"
+    },
+    "Meowth": {
+     "age_s": null,
+     "state": "unknown",
+     "version": null,
+     "words": "folder not found"
+    },
+    "Morpheus": {
+     "age_s": null,
+     "state": "unknown",
+     "version": null,
+     "words": "folder not found"
+    },
+    "NineS": {
+     "age_s": null,
+     "state": "unknown",
+     "version": null,
+     "words": "folder not found"
+    },
+    "Zapp": {
+     "age_s": null,
+     "state": "unknown",
+     "version": null,
+     "words": "folder not found"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Claudia.folder",
+     "Claudia",
+     "warning",
+     "I cannot find Claudia's folder",
+     "The folder for Claudia is not where it has always been, so I cannot watch it. If you did not move or remove it yourself, tell Claude.",
+     "C:\\AI Agent\\Claudia",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Key.folder",
+     "Key",
+     "warning",
+     "I cannot find Key's folder",
+     "The folder for Key is not where it has always been, so I cannot watch it. If you did not move or remove it yourself, tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Meowth.folder",
+     "Meowth",
+     "warning",
+     "I cannot find Meowth's folder",
+     "The folder for Meowth is not where it has always been, so I cannot watch it. If you did not move or remove it yourself, tell Claude.",
+     "C:\\AI Agent\\Meowth",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Morpheus.folder",
+     "Morpheus",
+     "warning",
+     "I cannot find Morpheus's folder",
+     "The folder for Morpheus is not where it has always been, so I cannot watch it. If you did not move or remove it yourself, tell Claude.",
+     "C:\\AI Agent\\Morpheus",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.NineS.folder",
+     "NineS",
+     "warning",
+     "I cannot find NineS's folder",
+     "The folder for NineS is not where it has always been, so I cannot watch it. If you did not move or remove it yourself, tell Claude.",
+     "C:\\AI Agent\\NineS",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Zapp.folder",
+     "Zapp",
+     "warning",
+     "I cannot find Zapp's folder",
+     "The folder for Zapp is not where it has always been, so I cannot watch it. If you did not move or remove it yourself, tell Claude.",
+     "C:\\AI Agent\\Zapp",
+     "flag",
+     2,
+     false
+    ]
+   ]
+  }
+ ],
+ "healthy": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  }
+ ],
+ "key_logs": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "key.restarted.1795687320",
+     "Key",
+     "info",
+     "Key was restarted",
+     "Its log started over, which happens each time Key starts. Nothing to do if you, Claude or a PC restart did it.",
+     "C:\\AI Agent\\Key_v1.0.0\\data\\bot.err.log",
+     "event",
+     1,
+     false
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "key.restarted.1795687560",
+     "Key",
+     "info",
+     "Key was restarted",
+     "Its log started over, which happens each time Key starts. Nothing to do if you, Claude or a PC restart did it.",
+     "C:\\AI Agent\\Key_v1.0.0\\data\\bot.err.log",
+     "event",
+     1,
+     false
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running, restarting again and again"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "key.restart_loop",
+     "Key",
+     "warning",
+     "Key keeps restarting",
+     "Key was started again 3 times in the last hour (normally once every day or two). If you are not installing or restarting it yourself, it is probably crashing. No money is involved. Tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0\\data\\bot.err.log",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running, restarting again and again"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "key.restart_loop",
+     "Key",
+     "warning",
+     "Key keeps restarting",
+     "Key was started again 3 times in the last hour (normally once every day or two). If you are not installing or restarting it yourself, it is probably crashing. No money is involved. Tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0\\data\\bot.err.log",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  }
+ ],
+ "mismatch": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.0.1",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.0.9",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.0.1",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.0.9",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.0.1",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.0.9",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Key.version",
+     "Key",
+     "warning",
+     "Key is not running the version that was switched on",
+     "Key is switched to version 2.1.0 but the running program says it is 2.0.1, and has for 16 minutes. An install may not have finished, or the agent was not restarted after it. Tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0\\CURRENT",
+     "flag",
+     1,
+     false
+    ],
+    [
+     "heartbeat.Morpheus.version",
+     "Morpheus",
+     "warning",
+     "Morpheus is not running the version that was switched on",
+     "Morpheus is switched to version 1.1.0 but the running program says it is 1.0.9, and has for 16 minutes. An install may not have finished, or the agent was not restarted after it. Tell Claude.",
+     "C:\\AI Agent\\Morpheus\\CURRENT",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  }
+ ],
+ "missing": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": null,
+     "state": "down",
+     "version": "3.1.0",
+     "words": "no sign of life found"
+    },
+    "Key": {
+     "age_s": null,
+     "state": "down",
+     "version": "2.1.0",
+     "words": "no sign of life found"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Claudia.missing",
+     "Claudia",
+     "warning",
+     "I cannot find any sign of life from Claudia",
+     "Claudia normally writes a small 'I am alive' file every minute. I cannot find one that I can read, so Claudia is probably not running. Claudia is the fleet's first watchdog. She is down, so I am the only one watching. Open the Claudia app to see if she is running.",
+     "C:\\AI Agent\\Claudia",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Key.current",
+     "Key",
+     "warning",
+     "Key is switched to a version that is not on the PC",
+     "The switch file names Key_v2.1.0, but that folder does not exist. Key may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Key.missing",
+     "Key",
+     "warning",
+     "I cannot find any sign of life from Key",
+     "Key normally writes a small 'I am alive' file every minute. I cannot find one that I can read, so Key is probably not running. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v1.0.0",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": null,
+     "state": "down",
+     "version": "3.1.0",
+     "words": "no sign of life found"
+    },
+    "Key": {
+     "age_s": null,
+     "state": "down",
+     "version": "2.1.0",
+     "words": "no sign of life found"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Claudia.missing",
+     "Claudia",
+     "warning",
+     "I cannot find any sign of life from Claudia",
+     "Claudia normally writes a small 'I am alive' file every minute. I cannot find one that I can read, so Claudia is probably not running. Claudia is the fleet's first watchdog. She is down, so I am the only one watching. Open the Claudia app to see if she is running.",
+     "C:\\AI Agent\\Claudia",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Key.current",
+     "Key",
+     "warning",
+     "Key is switched to a version that is not on the PC",
+     "The switch file names Key_v2.1.0, but that folder does not exist. Key may not start after the next restart. Tell Claude.",
+     "C:\\AI Agent\\Key_v1.0.0\\CURRENT",
+     "flag",
+     2,
+     false
+    ],
+    [
+     "heartbeat.Key.missing",
+     "Key",
+     "warning",
+     "I cannot find any sign of life from Key",
+     "Key normally writes a small 'I am alive' file every minute. I cannot find one that I can read, so Key is probably not running. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v1.0.0",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  }
+ ],
+ "morpheus_log": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 3000.0,
+     "state": "down",
+     "version": "1.1.0",
+     "words": "no sign of life for 50 minutes"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Morpheus.stale",
+     "Morpheus",
+     "warning",
+     "Morpheus has gone quiet",
+     "Its last sign of life was 50 minutes ago (it normally reports every 10 minutes). Morpheus may have crashed or been closed. If you did not stop it yourself, double-click start_morpheus.bat in the Morpheus folder to set its timer again.",
+     "C:\\AI Agent\\Morpheus\\data\\health.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 3000.0,
+     "state": "down",
+     "version": "1.1.0",
+     "words": "no sign of life for 50 minutes"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Morpheus.stale",
+     "Morpheus",
+     "warning",
+     "Morpheus has gone quiet",
+     "Its last sign of life was 50 minutes ago (it normally reports every 10 minutes). Morpheus may have crashed or been closed. If you did not stop it yourself, double-click start_morpheus.bat in the Morpheus folder to set its timer again.",
+     "C:\\AI Agent\\Morpheus\\data\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "morpheus.failing",
+     "Morpheus",
+     "warning",
+     "Morpheus's checks are failing",
+     "Its 10-minute check stopped with an error and has not succeeded since. The log says: \"2026-11-26 09:10:00 check failed: boom\". Only practice money is involved. Tell Claude if it does not clear by itself.",
+     "C:\\AI Agent\\Morpheus\\logs\\morpheus.log",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 3000.0,
+     "state": "down",
+     "version": "1.1.0",
+     "words": "no sign of life for 50 minutes"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Morpheus.stale",
+     "Morpheus",
+     "warning",
+     "Morpheus has gone quiet",
+     "Its last sign of life was 50 minutes ago (it normally reports every 10 minutes). Morpheus may have crashed or been closed. If you did not stop it yourself, double-click start_morpheus.bat in the Morpheus folder to set its timer again.",
+     "C:\\AI Agent\\Morpheus\\data\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "morpheus.failing",
+     "Morpheus",
+     "warning",
+     "Morpheus's checks are failing",
+     "Its 10-minute check stopped with an error and has not succeeded since. The log says: \"2026-11-26 09:10:00 check failed: boom\". Only practice money is involved. Tell Claude if it does not clear by itself.",
+     "C:\\AI Agent\\Morpheus\\logs\\morpheus.log",
+     "flag",
+     1,
+     false
+    ],
+    [
+     "morpheus.signin",
+     "Morpheus",
+     "warning",
+     "Morpheus needs you to sign in to Robinhood again",
+     "Its log says the Robinhood sign-in has run out, so it cannot read prices and is not practising. Only practice money is involved. Double-click signin_morpheus.bat in the Morpheus folder.",
+     "C:\\AI Agent\\Morpheus\\logs\\morpheus.log",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 3000.0,
+     "state": "down",
+     "version": "1.1.0",
+     "words": "no sign of life for 50 minutes"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Morpheus.stale",
+     "Morpheus",
+     "warning",
+     "Morpheus has gone quiet",
+     "Its last sign of life was 50 minutes ago (it normally reports every 10 minutes). Morpheus may have crashed or been closed. If you did not stop it yourself, double-click start_morpheus.bat in the Morpheus folder to set its timer again.",
+     "C:\\AI Agent\\Morpheus\\data\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "morpheus.failing",
+     "Morpheus",
+     "warning",
+     "Morpheus's checks are failing",
+     "Its 10-minute check stopped with an error and has not succeeded since. The log says: \"2026-11-26 09:30:00 traceback (most recent call last)\". Only practice money is involved. Tell Claude if it does not clear by itself.",
+     "C:\\AI Agent\\Morpheus\\logs\\morpheus.log",
+     "flag",
+     1,
+     false
+    ],
+    [
+     "morpheus.signin",
+     "Morpheus",
+     "warning",
+     "Morpheus needs you to sign in to Robinhood again",
+     "Its log says the Robinhood sign-in has run out, so it cannot read prices and is not practising. Only practice money is involved. Double-click signin_morpheus.bat in the Morpheus folder.",
+     "C:\\AI Agent\\Morpheus\\logs\\morpheus.log",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  }
+ ],
+ "quiet": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 400.0,
+     "state": "quiet",
+     "version": "3.1.0",
+     "words": "quiet for 7 minutes"
+    },
+    "Key": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "2.1.0",
+     "words": "quiet for 17 minutes"
+    },
+    "Meowth": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "1.9.2",
+     "words": "quiet for 17 minutes"
+    },
+    "Morpheus": {
+     "age_s": 1900.0,
+     "state": "quiet",
+     "version": "1.1.0",
+     "words": "quiet for 32 minutes"
+    },
+    "NineS": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "1.4.0",
+     "words": "quiet for 17 minutes"
+    },
+    "Zapp": {
+     "age_s": 2701.0,
+     "state": "down",
+     "version": "6.0.0",
+     "words": "no sign of life for 45 minutes"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Claudia.stale",
+     "Claudia",
+     "warning",
+     "Claudia has gone quiet",
+     "Its last sign of life was 7 minutes ago (it normally reports every minute). Claudia may have crashed or been closed. Claudia is the fleet's first watchdog. She is down, so I am the only one watching. Open the Claudia app to see if she is running.",
+     "C:\\AI Agent\\Claudia\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Key.stale",
+     "Key",
+     "warning",
+     "Key has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every minute). Key may have crashed or been closed. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v2.1.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Meowth.stale",
+     "Meowth",
+     "warning",
+     "Meowth has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every 30 seconds). Meowth handles real money, so this matters if it lasts. Open the Meowth app to see if it is running.",
+     "C:\\AI Agent\\Meowth\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Morpheus.stale",
+     "Morpheus",
+     "warning",
+     "Morpheus has gone quiet",
+     "Its last sign of life was 32 minutes ago (it normally reports every 10 minutes). Morpheus may have crashed or been closed. If you did not stop it yourself, double-click start_morpheus.bat in the Morpheus folder to set its timer again.",
+     "C:\\AI Agent\\Morpheus\\data\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.NineS.stale",
+     "NineS",
+     "warning",
+     "NineS has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every minute). NineS may have crashed or been closed. Open the NineS app to see if it is running.",
+     "C:\\AI Agent\\NineS_v1.4.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Zapp.stale",
+     "Zapp",
+     "critical",
+     "Zapp looks like it has stopped running",
+     "Its last sign of life was 45 minutes ago (it normally reports every minute). Zapp handles real money and is not watching its positions while it is down. Open the Zapp app, or type !status in #zapp, to see if it answers.",
+     "C:\\AI Agent\\Zapp\\releases\\Zapp_v6.0.0\\health.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 400.0,
+     "state": "quiet",
+     "version": "3.1.0",
+     "words": "quiet for 7 minutes"
+    },
+    "Key": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "2.1.0",
+     "words": "quiet for 17 minutes"
+    },
+    "Meowth": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "1.9.2",
+     "words": "quiet for 17 minutes"
+    },
+    "Morpheus": {
+     "age_s": 1900.0,
+     "state": "quiet",
+     "version": "1.1.0",
+     "words": "quiet for 32 minutes"
+    },
+    "NineS": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "1.4.0",
+     "words": "quiet for 17 minutes"
+    },
+    "Zapp": {
+     "age_s": 2701.0,
+     "state": "down",
+     "version": "6.0.0",
+     "words": "no sign of life for 45 minutes"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Claudia.stale",
+     "Claudia",
+     "warning",
+     "Claudia has gone quiet",
+     "Its last sign of life was 7 minutes ago (it normally reports every minute). Claudia may have crashed or been closed. Claudia is the fleet's first watchdog. She is down, so I am the only one watching. Open the Claudia app to see if she is running.",
+     "C:\\AI Agent\\Claudia\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Key.stale",
+     "Key",
+     "warning",
+     "Key has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every minute). Key may have crashed or been closed. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v2.1.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Meowth.stale",
+     "Meowth",
+     "warning",
+     "Meowth has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every 30 seconds). Meowth handles real money, so this matters if it lasts. Open the Meowth app to see if it is running.",
+     "C:\\AI Agent\\Meowth\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Morpheus.stale",
+     "Morpheus",
+     "warning",
+     "Morpheus has gone quiet",
+     "Its last sign of life was 32 minutes ago (it normally reports every 10 minutes). Morpheus may have crashed or been closed. If you did not stop it yourself, double-click start_morpheus.bat in the Morpheus folder to set its timer again.",
+     "C:\\AI Agent\\Morpheus\\data\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.NineS.stale",
+     "NineS",
+     "warning",
+     "NineS has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every minute). NineS may have crashed or been closed. Open the NineS app to see if it is running.",
+     "C:\\AI Agent\\NineS_v1.4.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Zapp.stale",
+     "Zapp",
+     "critical",
+     "Zapp looks like it has stopped running",
+     "Its last sign of life was 45 minutes ago (it normally reports every minute). Zapp handles real money and is not watching its positions while it is down. Open the Zapp app, or type !status in #zapp, to see if it answers.",
+     "C:\\AI Agent\\Zapp\\releases\\Zapp_v6.0.0\\health.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  }
+ ],
+ "quieter": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 290.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 90000.0,
+     "state": "down",
+     "version": "2.1.0",
+     "words": "no sign of life for 25.0 hours"
+    },
+    "Meowth": {
+     "age_s": 3000.0,
+     "state": "down",
+     "version": "1.9.2",
+     "words": "no sign of life for 50 minutes"
+    },
+    "Morpheus": {
+     "age_s": 1700.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 899.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "6.0.0",
+     "words": "quiet for 17 minutes"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Key.stale",
+     "Key",
+     "warning",
+     "Key has gone quiet",
+     "Its last sign of life was 25.0 hours ago (it normally reports every minute). Key may have crashed or been closed. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v2.1.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Meowth.stale",
+     "Meowth",
+     "critical",
+     "Meowth looks like it has stopped running",
+     "Its last sign of life was 50 minutes ago (it normally reports every 30 seconds). Meowth handles real money and is not watching its positions while it is down. Open the Meowth app to see if it is running.",
+     "C:\\AI Agent\\Meowth\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Zapp.stale",
+     "Zapp",
+     "warning",
+     "Zapp has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every minute). Zapp handles real money, so this matters if it lasts. Open the Zapp app, or type !status in #zapp, to see if it answers.",
+     "C:\\AI Agent\\Zapp\\releases\\Zapp_v6.0.0\\health.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 290.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 90000.0,
+     "state": "down",
+     "version": "2.1.0",
+     "words": "no sign of life for 25.0 hours"
+    },
+    "Meowth": {
+     "age_s": 3000.0,
+     "state": "down",
+     "version": "1.9.2",
+     "words": "no sign of life for 50 minutes"
+    },
+    "Morpheus": {
+     "age_s": 1700.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 899.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 1000.0,
+     "state": "quiet",
+     "version": "6.0.0",
+     "words": "quiet for 17 minutes"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Key.stale",
+     "Key",
+     "warning",
+     "Key has gone quiet",
+     "Its last sign of life was 25.0 hours ago (it normally reports every minute). Key may have crashed or been closed. Open the Key app to see if it is running.",
+     "C:\\AI Agent\\Key_v2.1.0\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Meowth.stale",
+     "Meowth",
+     "critical",
+     "Meowth looks like it has stopped running",
+     "Its last sign of life was 50 minutes ago (it normally reports every 30 seconds). Meowth handles real money and is not watching its positions while it is down. Open the Meowth app to see if it is running.",
+     "C:\\AI Agent\\Meowth\\health.json",
+     "flag",
+     2,
+     true
+    ],
+    [
+     "heartbeat.Zapp.stale",
+     "Zapp",
+     "warning",
+     "Zapp has gone quiet",
+     "Its last sign of life was 17 minutes ago (it normally reports every minute). Zapp handles real money, so this matters if it lasts. Open the Zapp app, or type !status in #zapp, to see if it answers.",
+     "C:\\AI Agent\\Zapp\\releases\\Zapp_v6.0.0\\health.json",
+     "flag",
+     2,
+     true
+    ]
+   ]
+  }
+ ],
+ "stopped": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 3600.0,
+     "state": "stopped",
+     "version": "1.9.2",
+     "words": "stopped on purpose 60 minutes ago"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 4000.0,
+     "state": "stopped",
+     "version": "6.0.0",
+     "words": "stopped on purpose 66 minutes ago"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Meowth.stopped",
+     "Meowth",
+     "info",
+     "Meowth is stopped on purpose",
+     "Meowth's own files say it was stopped on purpose about 60 minutes ago, so I am not calling this a fault. It is not trading or watching its positions until it is started again.",
+     "C:\\AI Agent\\Meowth\\data\\stopped_on_purpose",
+     "flag",
+     1,
+     false
+    ],
+    [
+     "heartbeat.Zapp.stopped",
+     "Zapp",
+     "info",
+     "Zapp is stopped on purpose",
+     "Zapp's own files say it was stopped on purpose about 66 minutes ago, so I am not calling this a fault. It is not trading or watching its positions until it is started again.",
+     "C:\\AI Agent\\Zapp\\data\\supervisor.json",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 3600.0,
+     "state": "stopped",
+     "version": "1.9.2",
+     "words": "stopped on purpose 60 minutes ago"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 4000.0,
+     "state": "stopped",
+     "version": "6.0.0",
+     "words": "stopped on purpose 66 minutes ago"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Meowth.stopped",
+     "Meowth",
+     "info",
+     "Meowth is stopped on purpose",
+     "Meowth's own files say it was stopped on purpose about 60 minutes ago, so I am not calling this a fault. It is not trading or watching its positions until it is started again.",
+     "C:\\AI Agent\\Meowth\\data\\stopped_on_purpose",
+     "flag",
+     1,
+     false
+    ],
+    [
+     "heartbeat.Zapp.stopped",
+     "Zapp",
+     "info",
+     "Zapp is stopped on purpose",
+     "Zapp's own files say it was stopped on purpose about 66 minutes ago, so I am not calling this a fault. It is not trading or watching its positions until it is started again.",
+     "C:\\AI Agent\\Zapp\\data\\supervisor.json",
+     "flag",
+     1,
+     false
+    ]
+   ]
+  }
+ ],
+ "switch": [
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "6.0.0",
+     "words": "running"
+    }
+   },
+   "findings": []
+  },
+  {
+   "agents": {
+    "Claudia": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "3.1.0",
+     "words": "running"
+    },
+    "Key": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "2.1.0",
+     "words": "running"
+    },
+    "Meowth": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.9.2",
+     "words": "running"
+    },
+    "Morpheus": {
+     "age_s": 400.0,
+     "state": "ok",
+     "version": "1.1.0",
+     "words": "running, waiting for its first market day"
+    },
+    "NineS": {
+     "age_s": 20.0,
+     "state": "ok",
+     "version": "1.4.0",
+     "words": "running"
+    },
+    "Zapp": {
+     "age_s": 10.0,
+     "state": "ok",
+     "version": "6.0.1",
+     "words": "running"
+    }
+   },
+   "findings": [
+    [
+     "heartbeat.Zapp.switched.dc6ec8f3c87f60c3.1795687290",
+     "Zapp",
+     "info",
+     "Zapp was switched from 6.0.0 to 6.0.1",
+     "This is what an install or a rollback looks like. Nothing to do if you or Claude did it.",
+     "C:\\AI Agent\\Zapp\\CURRENT",
+     "event",
+     1,
+     false
+    ]
+   ]
+  }
+ ]
+}

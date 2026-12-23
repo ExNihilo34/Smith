@@ -4,10 +4,10 @@
 !.env.example
 mcp_auth.json
 config.toml
-data/
-logs/
-quarantine/
-approved/
+/data/
+/logs/
+/quarantine/
+/approved/
 dashboard.html
 health.json
 *.zip

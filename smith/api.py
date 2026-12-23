@@ -19,6 +19,7 @@ from smith.store import HomeStore
 
 LEVELS = ("critical", "warning", "info")
 LEVEL_WORD = {"critical": "Look now", "warning": "Worth a look", "info": "For your information"}
+LOOK_EVERY_S = 120                 # Smith's Windows task starts a look every 2 minutes
 STALE_S = 600                      # no finished look for this long: the app says so instead of showing old news
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 JOBS = {                           # the only commands the app can start
