@@ -2,7 +2,7 @@
 
 Newest first. Each entry: what the numbers said, what changed, what was measured, what is next.
 
-## 2026-12-23: v3.0.0 to v3.31.0 (the overnight rebuild)
+## 2026-12-23: v3.0.0 to v3.36.1 (the overnight rebuild)
 
 One night, many small versions. The run-by-run record is in `PROGRESS.md`; this is the short form.
 
@@ -27,11 +27,14 @@ One night, many small versions. The run-by-run record is in `PROGRESS.md`; this 
   every screen), `tools/app_drive.py` (uses every feature and reports).
 
 **Measured**
-- Tests: 493 at 2.0.0, about 610 now; every install ran them all (3.2.0, 3.6.0, 3.14.0, 3.21.0, 3.27.0, 3.31.0).
+- Tests: 493 at 2.0.0, 618 now; every install ran them all (3.2.0, 3.6.0, 3.14.0, 3.21.0, 3.27.0, 3.35.0, 3.36.1).
+  Two installs (3.0.0, 3.31.0) were stopped by that gate and undid themselves.
 - The security score on the real PC went from 61 to 71 without anyone fixing anything: three false alarms
   and their points are gone. A look still takes 2 to 4 seconds.
 
 **Ideas for next time**
+- Late additions: text size for the whole window (3.36), a Sunday look-back line in Discord (3.33), a small
+  7-day line in the "Open flags" box (3.34), Discord lag on a busy PC is a calm note (3.35).
 - A 7-day score line on Overview (the numbers are only kept since tonight, so it would have been empty today).
 - Let fix mode rebuild backup zips without their `.env` files (still only flagged).
 - "One cause, one flag" for Meowth when Robinhood is not reachable (warnings, errors and "not active" are

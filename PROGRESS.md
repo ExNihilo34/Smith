@@ -5,7 +5,8 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.36.1** (run 37). Installed on this PC: see "Installed" below.
+**3.36.1** (run 37), the final version of the night. Installed and running on this PC since 03:39.
+Runs stopped here at 03:40: one more run would have needed one more 10-minute install close to the 04:15 line.
 
 ## What the past builds taught (studied before run 1)
 
@@ -385,6 +386,8 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
 | 3.14.0 | 580 | OK (installer run, 510 s) |
 | 3.21.0 | 591 | OK (installer run, 797 s, slower because other tests ran beside it) |
 | 3.27.0 | 598 | OK (installer run, 571 s) |
+| 3.35.0 | 617 | OK (installer run, 613 s) |
+| 3.36.1 | 618 | OK (installer run, 535 s). The final version. |
 | 3.31.0 | 613 | 1 failure at the installer gate (the 1.1.1 replay met the new Morpheus wording; see run 36). Not installed. |
 
 Every version in between was committed after its own targeted suites passed (always `tests.test_app` plus the
@@ -404,6 +407,17 @@ An earlier form of this table listed a count for every version; those were estim
   flags were folded into one without a Discord message. `tools\app_drive.py` on the live home: 21 of 21 steps.
   At the next 30-minute round the two do-nothing tasks (Backup, Night) left the warning list, as 3.19.0 intended.
 - 3.27.0: installed, 598 tests OK in 571 s, reported in at 03:00:30.
+- 3.31.0: stopped by the gate at 03:16 (1 of 613 tests; see run 36). 3.27.0 kept watching.
+- 3.35.0: installed, 617 tests OK, reported in at 03:29:27. First look: "Folded heartbeat.Morpheus.stale into its
+  cause without a message", Morpheus's line reads "waiting for you to sign in to Robinhood again", the long lists
+  carry all their items (11 and 19), the new GitHub check is silent (8 repos clean), nothing was posted.
+- **3.36.1 (final): installed, 618 tests OK in 535 s, reported in at 03:39:01.** Final review on the installed
+  version: `tools\app_drive.py` 22 of 22 steps (with a real "Look now" and the self-check); started with
+  `open_smith.bat`: window in 1.0 s, a second start opened no second window, closing saved the window place, no
+  error log; pictures of all six screens looked at; score 71, 6 flags worth a look, not paused, nothing posted.
+  Secrets check of the 104 tracked files: only the made-up values the tests use.
+- 03:40 cleanup: 2.0.0, 3.2.0, 3.6.0, 3.14.0 and 3.21.0 packed into `C:\AI Agent\Smith\backups` (each zip
+  checked file by file, 69 MB freed). Kept unpacked: 3.27.0, 3.35.0, 3.36.1. `_stage` removed.
 
 ## Open problems
 
