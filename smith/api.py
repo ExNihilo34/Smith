@@ -361,10 +361,10 @@ def history(home, days: float = 7, now: float | None = None, buckets: int = 56) 
             continue
         rows.append((ts, row))
     span = (now - start) / buckets
-    out = {"open": [], "score": [], "look_s": [], "points": len(rows), "until": now, "span_s": span}
+    out = {"open": [], "need": [], "score": [], "look_s": [], "points": len(rows), "until": now, "span_s": span}
     if not rows:
         return out
-    last = {"open": None, "score": None, "look_s": None}
+    last = {"open": None, "need": None, "score": None, "look_s": None}
     i = 0
     for b in range(buckets):
         end = start + (b + 1) * span
@@ -373,13 +373,15 @@ def history(home, days: float = 7, now: float | None = None, buckets: int = 56) 
             row = rows[i][1]
             if isinstance(row.get("value"), (int, float)):
                 last["open"] = row["value"]
+            if isinstance(row.get("need"), (int, float)):      # what the "Open flags" tile counts (3.3.0 and later)
+                last["need"] = row["need"]
             if isinstance(row.get("score"), (int, float)):
                 last["score"] = row["score"]
             if isinstance(row.get("look_s"), (int, float)):
                 slow = max(slow or 0.0, float(row["look_s"]))
             i += 1
         last["look_s"] = slow if slow is not None else 0.0
-        for key in ("open", "score", "look_s"):
+        for key in ("open", "need", "score", "look_s"):
             if last[key] is not None:
                 out[key].append(last[key])
     return out

@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.34.0** (run 35). Installed on this PC: see "Installed" below.
+**3.34.1** (run 35). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -333,6 +333,10 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
 - The app reads its 7-day numbers from the log at most every two minutes now (`App.history`), not on every
   redraw of Overview or Activity.
 - Tests: 1 more. Checked on a picture of the real app.
+- 3.34.1, same run, a correction found on that picture: the line was drawn from the count of flags of every
+  kind (12, "for your information" ones included) next to a number that leaves those out (7). It now uses the
+  same count as the number (`need` in `logs\metrics.jsonl`, written since tonight), so on this PC the line
+  appears once that count has moved, not today. A correct empty space beats a pretty wrong line.
 
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).

@@ -1059,6 +1059,14 @@ class WindowTests(EngineCase):
         app._hist = (0.0, None)
         app.show("activity")
         app.show("overview")
+        self.assertEqual(sparks(app.root), [], "'value' counts every kind of flag; the tile does not, so no line from it")
+        os.remove(store.path("logs", "metrics.jsonl"))
+        for hours, n in ((30, 6), (20, 6), (10, 3), (0.5, 1)):
+            store.append_jsonl({"ts": util.iso(now - hours * 3600), "metric": "open_flags", "value": n + 5, "need": n,
+                                "look_s": 1.0}, "logs", "metrics.jsonl")
+        app._hist = (0.0, None)
+        app.show("activity")
+        app.show("overview")
         found = sparks(app.root)
         self.assertEqual(len(found), 1)
         self.assertGreaterEqual(len(found[0].points), 4)

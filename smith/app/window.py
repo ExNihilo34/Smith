@@ -499,7 +499,7 @@ class App:
             self._split(words)
 
         tk.Frame(body, bg=ui.BG, height=px(2)).pack()
-        self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG, "flag", api.trend(self.history()["open"], "open flags")),
+        self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG, "flag", api.trend(self.history()["need"], "open flags")),
                            ("Need you now", s["open_critical"], ui.LEVEL["critical"] if s["open_critical"] else ui.STRONG, "warn"),
                            ("Accepted by you", s["accepted_flags"], ui.STRONG, "ok"),
                            ("Messages today", s["messages_today"], ui.STRONG, "send")])

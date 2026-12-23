@@ -78,3 +78,5 @@
 - v3.33.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.33.0: Sunday looks back. The morning summary in Discord gets one extra line on Sundays: how the security score moved over the week and how many flags opened and cleared. No extra message.
 
 - v3.34.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.34.0: the week in one small line. The 'Open flags' box on Overview now draws the last 7 days as a thin line with a dot on now, so a drop or a rise shows at a glance.
+
+- v3.34.1 | 2026-12-23 | claude-overnight-rebuild | Smith 3.34.1: a correction to 3.34.0. The small line in the 'Open flags' box now counts exactly the flags the number beside it counts. It appears once that count has changed during the week.
