@@ -70,3 +70,5 @@
 - v3.29.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.29.0: a new check for the mistake that cannot be taken back. Your agents push their own code to GitHub. If one of those folders is ever told to include a key file (.env or the Robinhood sign-in file), the next push would publish it for good. Smith now warns before that push. It only reads the list of file names, never the files. All 8 repos on this PC are clean today.
 
 - v3.30.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.30.0: a softer arrival. The window no longer pops up half-drawn: it appears fully drawn and fades in quickly. Small messages rise into place and hints ease in.
+
+- v3.31.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.31.0: a safety pass over the code written tonight. Odd file names can no longer bend a Discord message out of shape, and the checking tool can never leave Smith paused or a flag accepted by accident. Nothing changes in daily use.

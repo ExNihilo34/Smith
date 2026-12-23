@@ -149,6 +149,8 @@ class Drive:
                         return "accepted for 7 days" if now["accepted"] else False
 
                     def take_back():
+                        api.take_back(home, target["key"])   # first without the window, so a window fault cannot keep it
+                        app.accept(target["key"], 7)
                         app.take_back(target["key"])
                         now = next(f for f in app.snap["flags"] if f["key"] == target["key"])
                         same = (_read(triage_file) or {}).get("accepted", {}) == (before or {}).get("accepted", {})
@@ -207,9 +209,12 @@ class Drive:
             self.step("a hint shows and goes away", hints)
 
             def pause():
-                app.set_paused(True)
-                paused = (home / "PAUSED").exists() and app.snap["paused"]
-                app.set_paused(False)
+                try:
+                    app.set_paused(True)
+                    paused = (home / "PAUSED").exists() and app.snap["paused"]
+                finally:
+                    api.set_paused(home, False)          # whatever happens above, Smith is never left paused
+                    app.refresh(force=True)
                 return "paused, then watching again" if paused and not (home / "PAUSED").exists() and not app.snap["paused"] else False
             self.step("pause and resume", pause)
 

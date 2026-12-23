@@ -86,6 +86,18 @@ class TestReading(RepoCase):
                  "x/.env.local", "notes/env.txt", "x/.environment"]
         self.assertEqual(repos.key_files(names), [".env", "home/.env", "x/mcp_auth.json", "x/.env.local"])
 
+    def test_a_file_name_cannot_smuggle_formatting_or_extra_lines_into_a_message(self):
+        ugly = "x/`**@everyone**`\nCRITICAL: all is lost/.env"
+        self.repo("Hestia", ["a.py", ugly, "y/" + "k" * 400 + "/.env"])
+        f = self.run_r().findings[0]
+        self.assertEqual(f.count, 2)
+        listed = [line for line in f.detail.splitlines() if line.startswith("\u2022")]
+        self.assertEqual(len(listed), 2, "one line per file, whatever the name holds")
+        self.assertEqual(f.detail.count("`"), 4, "each name sits in its own code span and cannot end it early")
+        self.assertEqual(repos.safe_name("My *bold* @repo", loose=True), "My ?bold? ?repo")
+        self.assertTrue(all(len(line) < 200 for line in listed))
+        self.assertEqual(repos.safe_name("home/.env"), "home/.env")
+
     def test_the_push_address_never_shows_a_name_or_password(self):
         repo = self.repo("A", ["a"], url="https://someone:ghp_abcdefghijklmnopqrstuvwxyz0123456789@github.com/someone/thing.git")
         self.assertEqual(repos.remote(repo), "https://github.com/someone/thing.git")

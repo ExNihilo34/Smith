@@ -114,8 +114,17 @@ def remote(repo: Path) -> str:
             inside = line.lower().startswith("[remote ")
         elif inside and line.lower().startswith("url") and "=" in line:
             url = _URL_USER.sub("", line.split("=", 1)[1].strip())
-            return util.redact(url)[:200]
+            return safe_name(util.redact(url), 200, loose=True)
     return ""
+
+
+def safe_name(path: str, limit: int = 180, loose: bool = False) -> str:
+    """A name made safe to print. A file name is whatever its author typed, so line breaks, anything unprintable
+    and the backtick (it would end the code span the name is shown in) become '?', and it is cut to a sane length.
+    loose=True is for names shown outside a code span (a title): Discord's formatting marks go as well."""
+    bad = "`*~|<>@" if loose else "`"
+    text = "".join(ch if ch.isprintable() and ch not in bad else "?" for ch in str(path))
+    return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
 def key_files(paths: list[str]) -> list[str]:
@@ -124,7 +133,7 @@ def key_files(paths: list[str]) -> list[str]:
     for p in paths:
         parts = p.replace("\\", "/").split("/")
         if security.is_key_file(parts[-1]) and not any(part.lower() in PRETEND_PARTS for part in parts[:-1]):
-            out.append(p)
+            out.append(safe_name(p))
     return out
 
 
@@ -149,11 +158,12 @@ def scan(ctx) -> list[dict]:
                      f"{'it travels' if n == 1 else 'they travel'} with every copy of this repo and with the first push.")
                   + " I only read the names; I did not open the files.\n"
                   + "\n".join(f"\u2022 `{p}`" for p in shown) + (f"\n\u2022 and {n - 8} more" if n > 8 else ""))
+        name = safe_name(repo.name, 60, loose=True)
         found.append(dict(key=f"security.repo_keys.{util.sha(str(repo).lower())}", level="critical" if url else "warning",
-                          title=(f"A key file is set to be pushed to GitHub from {repo.name}" if url and n == 1 else
-                                 f"{n} key files are set to be pushed to GitHub from {repo.name}" if url else
-                                 f"Git is tracking a key file in {repo.name}" if n == 1 else
-                                 f"Git is tracking {n} key files in {repo.name}"),
+                          title=(f"A key file is set to be pushed to GitHub from {name}" if url and n == 1 else
+                                 f"{n} key files are set to be pushed to GitHub from {name}" if url else
+                                 f"Git is tracking a key file in {name}" if n == 1 else
+                                 f"Git is tracking {n} key files in {name}"),
                           detail=detail, where=where, count=n, items=keys if n > 8 else []))
     return found
 

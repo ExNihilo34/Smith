@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.30.0** (run 31). Installed on this PC: see "Installed" below.
+**3.31.0** (run 32). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -294,6 +294,19 @@ Auditor (secrets and safety), Librarian (versions and backups).
   0 for 0.45 s, then 76, 135, 179, 211, 233, 246, 255. A safety timer makes it solid after 1.5 s whatever happens.
 - Toasts rise into place and hints ease in instead of blinking on.
 - Tools and tests get a solid window at once (`App(..., fade=False)` is the default), so pictures are unaffected.
+- Tests: 1 more.
+
+### Run 32: v3.31.0 (security review of tonight's new code)
+Read as the reviewer, looking for what an unlucky or hostile input could do.
+- `checks/repos.py`: a tracked file's name is whatever its author typed. A name with a line break or a backtick
+  could have added lines or formatting to a Discord message. Names are now made printable, cut to a sane
+  length and kept inside their code span; the repo name in the title loses Discord's formatting marks too.
+- `tools/app_drive.py`: if the window had failed between "pause" and "resume", Smith would have stayed paused,
+  and a failed "take back" would have left a flag accepted for 7 days. Both are now undone through the plain
+  path first (`api.set_paused(False)`, `api.take_back`) in a way a window fault cannot skip.
+- Looked at and left as is: `report_text` and `full_detail` pass through `util.redact`; "These are fine" asks
+  before approving; `repos.remote` drops any name or password from a push address; the index reader stops at
+  32 MB, 2 million entries and any malformed entry.
 - Tests: 1 more.
 
 ## Cleanup log
