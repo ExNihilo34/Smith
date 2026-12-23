@@ -351,6 +351,29 @@ class ConvenienceTests(EngineCase):
             self.assertEqual(part["gain"], max(0, 100 - (lost - part["points"])))
             self.assertLess(part["gain"], part["points"])
 
+    def test_checks_have_names_a_person_would_use(self):
+        self.assertEqual(api.check_words("leaks"), "Keys leaked into files")
+        self.assertEqual(api.check_words("zapp"), "Zapp's own records")
+        self.assertEqual(api.check_words("nines"), "NineS's own records")
+        self.assertEqual(api.check_words("brand_new"), "Brand new's own records")
+        self.tick(some_flags, NOW)
+        for check in api.snapshot(self.home, NOW)["checks"]:
+            self.assertTrue(check["label"])
+
+    def test_each_agent_knows_how_many_flags_it_has(self):
+        def flags(c):
+            c.agents["NineS"] = {"state": "ok", "version": "2.11.0", "words": "running"}
+            c.agents["Zapp"] = {"state": "ok", "version": "6.2.2", "words": "running", "heartbeat_age_s": 7000}
+            c.flag("nines.log.errors", "NineS", "warning", "NineS logged errors", "d")
+            c.flag("nines.other", "NineS", "critical", "NineS other", "d")
+            c.flag("nines.note", "NineS", "info", "NineS note", "d")
+        self.tick(flags, NOW)
+        agents = {a["name"]: a for a in api.snapshot(self.home, NOW)["agents"]}
+        self.assertEqual((agents["NineS"]["flags"], agents["Zapp"]["flags"]), (2, 0))
+        self.assertIn("age_short", agents["Zapp"])
+        api.accept(self.home, "nines.other", now=NOW)
+        self.assertEqual({a["name"]: a for a in api.snapshot(self.home, NOW)["agents"]}["NineS"]["flags"], 1)
+
     def test_ages_are_whole_everyday_units(self):
         day = 86400
         for seconds, words in ((0, "just now"), (89, "just now"), (90, "2 minutes"), (60 * 60, "60 minutes"),
@@ -871,6 +894,12 @@ class WindowTests(EngineCase):
         app.open_flag(app.snap["score_parts"][0]["key"])
         self.assertEqual(app.screen, "flags")
         self.assertIn(app.snap["score_parts"][0]["key"], app.expanded)
+
+    def test_an_agent_s_flag_button_opens_its_flags(self):
+        app, _window = self.build()
+        app.flags_of("NineS")
+        self.assertEqual((app.screen, app.search, app.flag_filter), ("flags", "NineS", "open"))
+        self.assertEqual(app._search_box.value(), "NineS")
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

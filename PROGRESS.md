@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.14.0** (run 15). Installed on this PC: see "Installed" below.
+**3.15.0** (run 16). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -156,6 +156,12 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Tests: 9 new (`tests/test_lock.py` uses a second real program to hold the lock, and one that dies holding it).
 - Full suite at the 3.11.0 state: 564 tests OK in 504 s.
 
+### Run 16: v3.15.0 (Fleet and Activity in plain words)
+- Fleet: each agent shows "2 open flags" as a button that opens the Flags screen filtered to that agent; no more
+  "Running / Running" double line; "last sign of life 5 hours ago" in whole units and never said twice.
+- Activity: the checks have names a person would use ("Keys leaked into files" instead of "leaks").
+- Tests: 3 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -181,6 +187,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.12.0 | 571 | see Installed |
 | 3.13.0 | 574 | see Installed |
 | 3.14.0 | 583 | see Installed |
+| 3.15.0 | 586 | see Installed |
 
 ## Installed
 

@@ -740,10 +740,26 @@ class App:
             ui.label(top, a["name"], "h2", ui.STRONG).pack(side="left", padx=(px(8), px(10)))
             if a["version"]:
                 ui.Chip(top, "v" + a["version"], ui.MUTED).pack(side="left")
-            ui.label(top, STATE_WORD.get(a["state"], a["state"]), "bold", ui.LEVEL[level] if level != "off" else ui.MUTED).pack(side="right")
-            line = a["words"] + (f"  ·  last sign of life {a['age']} ago" if a["age"] and level != "ok" else "")
-            ui.label(card.body, line[:1].upper() + line[1:], "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(6), 0))
+            word = STATE_WORD.get(a["state"], a["state"])
+            ui.label(top, word, "bold", ui.LEVEL[level] if level != "off" else ui.MUTED).pack(side="right")
+            if a.get("flags"):                        # straight to this agent's open flags
+                n = a["flags"]
+                ui.Button(top, f"{n} open flag{'s' if n != 1 else ''}", lambda name=a["name"]: self.flags_of(name), "quiet",
+                          "flag", small=True).pack(side="right", padx=px(10))
+            seen = a.get("age_short") or a["age"]
+            parts = [] if a["words"].strip().lower() == word.lower() else [a["words"]]      # not "Running / Running"
+            if seen and level != "ok" and "last sign of life" not in a["words"]:
+                parts.append("last sign of life just now" if seen == "just now" else f"last sign of life {seen} ago")
+            line = "  ·  ".join(p for p in parts if p)
+            if line:
+                ui.label(card.body, line[:1].upper() + line[1:], "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(6), 0))
         self._pc_card(body)
+
+    def flags_of(self, agent: str):
+        """Open the Flags screen showing only this agent's flags (its name goes in the search box)."""
+        self.flag_filter = "open"
+        self.search = agent
+        self.show("flags")
 
     def _pc_card(self, body):
         """This PC: the Windows protection settings Smith asks about a few times a day, each as one line."""
@@ -802,7 +818,7 @@ class App:
             for c in sorted(s["checks"], key=lambda c: -c["avg_s"]):
                 row = tk.Frame(card.body, bg=ui.CARD)
                 row.pack(fill="x", pady=px(3))
-                ui.label(row, c["name"], "body", ui.TEXT, width=11).pack(side="left")
+                ui.label(row, c.get("label") or c["name"], "body", ui.TEXT, width=30).pack(side="left")
                 ui.label(row, (f"{c['fails']} failed  " if c["fails"] else "") + f"{c['avg_s'] * 1000:,.0f} ms", "small",
                          ui.LEVEL["warning"] if c["fails"] else ui.MUTED, width=16, anchor="e").pack(side="right")
                 ui.Bar(row, max(0.012, c["avg_s"] / longest), ui.LEVEL["warning"] if c["fails"] else ui.ACCENT).pack(

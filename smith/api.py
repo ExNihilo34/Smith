@@ -76,10 +76,14 @@ def snapshot(home, now: float | None = None) -> dict:
     agents = []
     for name, info in sorted(_dict(status.get("agents")).items()):
         if util.is_dict(info):
+            beat = info.get("heartbeat_age_s")
             agents.append({"name": name, "state": str(info.get("state") or "?"), "version": str(info.get("version") or ""),
-                           "words": plain(info.get("words")), "age": util.age_words(info.get("heartbeat_age_s"))
-                           if info.get("heartbeat_age_s") is not None else ""})
-    checks = [{"name": name, "avg_s": float(rec.get("avg_s") or 0), "fails": int(rec.get("fails") or 0)}
+                           "words": plain(info.get("words")), "age": util.age_words(beat) if beat is not None else "",
+                           "age_short": age_short(beat) if beat is not None else "",
+                           "flags": sum(1 for f in flags if f.get("agent") == name and not f["accepted"]
+                                        and f["level"] != "info")})
+    checks = [{"name": name, "label": check_words(name), "avg_s": float(rec.get("avg_s") or 0),
+               "fails": int(rec.get("fails") or 0)}
               for name, rec in sorted(_dict(status.get("checks")).items()) if util.is_dict(rec)]
     return {
         "ok": ok,
@@ -130,6 +134,20 @@ def score_parts(flags: list, as_open: dict) -> list[dict]:
         gain = max(0, 100 - (lost - points)) - max(0, 100 - lost)
         out.append({"key": key, "title": f.get("title", key), "level": f.get("level", "warning"), "points": points, "gain": gain})
     return out
+
+
+CHECK_WORDS = {"security": "Key copies and startup scripts", "exposure": "Open doors and autostarts",
+               "leaks": "Keys leaked into files", "deps": "Add-ons with known holes", "shared": "The shared fleet folder",
+               "heartbeats": "Is every agent alive", "heartbeat": "Is every agent alive"}
+
+
+def check_words(name: str) -> str:
+    """A check's name as a person would say it; an agent's own check is "<Agent>'s own records"."""
+    name = str(name)
+    if name in CHECK_WORDS:
+        return CHECK_WORDS[name]
+    agent = {"nines": "NineS", "nines_key": "NineS and Key"}.get(name, name.replace("_", " ").capitalize())
+    return f"{agent}'s own records"
 
 
 def age_short(seconds) -> str:
@@ -463,7 +481,7 @@ def view_key(snap: dict, screen: str) -> tuple:
     if screen == "flags":
         return base + (flags,)
     if screen == "fleet":
-        return base + (tuple((a["name"], a["state"], a["version"], a["words"]) for a in snap["agents"]),
+        return base + (tuple((a["name"], a["state"], a["version"], a["words"], a["flags"]) for a in snap["agents"]),
                        tuple((f["name"], f["state"], f["words"]) for f in snap["pc"]["facts"]))
     if screen == "controls":
         return base + (snap["mode"], snap["fixes_changed"])
