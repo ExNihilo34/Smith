@@ -94,6 +94,7 @@ def snapshot(home, now: float | None = None) -> dict:
         "watch_only": bool(status.get("watch_only", True)),
         "mode": str(status.get("watching") or "watch-only"),
         "score": triage.score(as_open) if ok else {"value": 0, "grade": "unknown", "counted": 0},
+        "score_parts": score_parts(flags, as_open) if ok else [],
         "do_next": triage.do_next(as_open, now, limit=5),
         "flags": flags,
         "open_flags": len([f for f in live if f["level"] != "info"]),
@@ -113,6 +114,22 @@ def snapshot(home, now: float | None = None) -> dict:
         "fingerprint": (util.mtime(store.path("data", "status.json")), util.mtime(store.path("data", "triage.json")),
                         store.exists("PAUSED")),
     }
+
+
+def score_parts(flags: list, as_open: dict) -> list[dict]:
+    """Where the points went: [{key, title, level, points, gain}], the most costly first.
+
+    `gain` is what the score would rise by if this one flag were fixed or accepted. It is smaller than `points`
+    only when the score sits at 0 with more lost than there was to lose."""
+    parts = triage.score_parts(as_open)
+    lost = sum(points for _key, points in parts)
+    by_key = {f["key"]: f for f in flags}
+    out = []
+    for key, points in parts:
+        f = by_key.get(key, {})
+        gain = max(0, 100 - (lost - points)) - max(0, 100 - lost)
+        out.append({"key": key, "title": f.get("title", key), "level": f.get("level", "warning"), "points": points, "gain": gain})
+    return out
 
 
 def age_short(seconds) -> str:
@@ -441,7 +458,7 @@ def view_key(snap: dict, screen: str) -> tuple:
                    f.get("accepted_words")) for f in snap["flags"])
     agents = tuple((a["name"], a["state"], a["version"]) for a in snap["agents"])
     if screen == "overview":
-        return base + (snap["score"].get("value"), flags, agents, tuple(d.get("key") for d in snap["do_next"]),
+        return base + (snap["score"].get("value"), flags, agents, tuple(p["key"] for p in snap["score_parts"]), tuple(d.get("key") for d in snap["do_next"]),
                        snap["discord"], snap["messages_today"])
     if screen == "flags":
         return base + (flags,)

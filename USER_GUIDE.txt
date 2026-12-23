@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.12.0
+                                Version 3.13.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -497,6 +497,8 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
     of the search box). It redraws when something really changed.
   * 3.11.0: About shows "What's new": what changed in the last versions,
     in plain words.
+  * 3.13.0: Overview shows "Where the points went": each flag that lowers
+    the score and how many points come back when it is fixed or accepted.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES

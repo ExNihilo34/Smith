@@ -297,6 +297,40 @@ class ConvenienceTests(EngineCase):
         from smith import __version__
         self.assertEqual(api.whats_new(self.home, 1)[0]["version"], __version__)
 
+    def test_the_points_add_up_to_the_score(self):
+        def flags(c):
+            c.flag("leak.zip", "Smith", "warning", "3 zips hold key files", "d", count=3)
+            c.flag("posture.firewall_off", "Smith", "critical", "The firewall is off", "d")
+            c.flag("leak.log", "Smith", "warning", "A log holds a key", "d")
+            c.flag("zapp.down", "Zapp", "critical", "Zapp is not running", "d")        # not a security flag: no points
+            c.flag("pc.note", "Smith", "info", "A note", "d")
+        self.tick(flags, NOW)
+        snap = api.snapshot(self.home, NOW)
+        parts = snap["score_parts"]
+        self.assertEqual(snap["score"]["value"], 100 - sum(p["points"] for p in parts))
+        self.assertEqual(snap["score"]["counted"], len(parts))
+        self.assertEqual(parts[0]["key"], "posture.firewall_off", "the most costly comes first")
+        self.assertEqual([p["points"] for p in parts], sorted((p["points"] for p in parts), reverse=True))
+        self.assertTrue(all(p["gain"] == p["points"] and p["title"] for p in parts))
+        self.assertNotIn("zapp.down", [p["key"] for p in parts])
+        api.accept(self.home, "posture.firewall_off", now=NOW)
+        after = api.snapshot(self.home, NOW)
+        self.assertEqual(after["score"]["value"], snap["score"]["value"] + parts[0]["gain"], "the promised gain is what you get")
+        self.assertNotEqual(api.view_key(snap, "overview"), api.view_key(after, "overview"))
+
+    def test_gain_is_honest_when_the_score_is_at_the_floor(self):
+        def flags(c):
+            for i in range(6):
+                c.flag(f"posture.thing{i}", "Smith", "critical", f"Critical {i}", "d")
+        self.tick(flags, NOW)
+        snap = api.snapshot(self.home, NOW)
+        self.assertEqual(snap["score"]["value"], 0)
+        lost = sum(p["points"] for p in snap["score_parts"])
+        self.assertGreater(lost, 100)
+        for part in snap["score_parts"]:
+            self.assertEqual(part["gain"], max(0, 100 - (lost - part["points"])))
+            self.assertLess(part["gain"], part["points"])
+
     def test_ages_are_whole_everyday_units(self):
         day = 86400
         for seconds, words in ((0, "just now"), (89, "just now"), (90, "2 minutes"), (60 * 60, "60 minutes"),
@@ -801,6 +835,22 @@ class WindowTests(EngineCase):
         words.clear()
         walk(app.scroll.body)
         self.assertGreater(len(words), few)
+
+    def test_overview_shows_where_the_points_went_and_opens_the_flag(self):
+        def flags(c):
+            for i in range(7):
+                c.flag(f"leak.kind{i}", "Smith", "warning", f"Leak number {i}", "d")
+        self.tick(flags, time.time() - 5)
+        app, _window = self.build()
+        app.refresh(force=True)
+        app.show("overview")
+        self.assertEqual(len(app.snap["score_parts"]), 7)
+        self.assertFalse(app.all_points)
+        app.toggle_points()
+        self.assertTrue(app.all_points)
+        app.open_flag(app.snap["score_parts"][0]["key"])
+        self.assertEqual(app.screen, "flags")
+        self.assertIn(app.snap["score_parts"][0]["key"], app.expanded)
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

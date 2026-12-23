@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.12.0** (run 13). Installed on this PC: see "Installed" below.
+**3.13.0** (run 14). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -139,6 +139,12 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Overview's "about 3 min" became "takes about 3 min" (it was easy to misread as the flag's age).
 - Tests: 1 more.
 
+### Run 14: v3.13.0 (the score explains itself)
+- Overview has "Where the points went": every flag that lowers the score, most costly first, with the points it
+  gives back when fixed or accepted ("100 - 39 = 61"). Click a line to open that flag.
+- `triage.score_parts` is now the one place the points are computed; `score` adds them up (same numbers as before).
+- Tests: 3 more (the promised gain is checked against the score after accepting).
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -162,6 +168,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.10.0 | 567 | see Installed |
 | 3.11.0 | 570 | see Installed |
 | 3.12.0 | 571 | see Installed |
+| 3.13.0 | 574 | see Installed |
 
 ## Installed
 

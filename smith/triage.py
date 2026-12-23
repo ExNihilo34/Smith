@@ -173,22 +173,27 @@ def is_security(key: str) -> bool:
     return str(key).startswith(SECURITY_PREFIXES)
 
 
-def score(open_flags: dict) -> dict:
-    """0-100 for the security posture: 100 minus points for each open security flag nobody accepted."""
-    penalty = 0
-    counted = 0
+def score_parts(open_flags: dict) -> list:
+    """[(key, points)] for every open security flag that costs points, the most costly first."""
+    parts = []
     for key, rec in open_flags.items():
         if not is_security(key) or rec.get("accepted"):
             continue
         w = WEIGHT.get(rec.get("level"), 0)
         if not w:
             continue
-        counted += 1
         extra = min(max(int(rec.get("count") or 1) - 1, 0), 4)      # a group of many weighs a little more
-        penalty += w + extra * (5 if rec.get("level") == "critical" else 1)
-    value = max(0, 100 - penalty)
+        parts.append((key, w + extra * (5 if rec.get("level") == "critical" else 1)))
+    parts.sort(key=lambda p: (-p[1], p[0]))
+    return parts
+
+
+def score(open_flags: dict) -> dict:
+    """0-100 for the security posture: 100 minus points for each open security flag nobody accepted."""
+    parts = score_parts(open_flags)
+    value = max(0, 100 - sum(points for _key, points in parts))
     grade = next(words for floor, words in GRADES if value >= floor)
-    return {"value": value, "grade": grade, "counted": counted}
+    return {"value": value, "grade": grade, "counted": len(parts)}
 
 
 def do_next(open_flags: dict, now: float, limit: int = 3) -> list:

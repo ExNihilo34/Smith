@@ -89,6 +89,7 @@ class App:
         self.search = ""
         self._drawn_key, self._drawn_at = None, 0.0
         self.all_news = False
+        self.all_points = False
         self._ring_from = 0                 # the score ring sweeps up from zero when the app opens
         self._last_score = None
         self.cursor = None                  # the flag the arrow keys are on
@@ -448,6 +449,7 @@ class App:
             ui.Button(row, "Show details", lambda k=step["key"]: self.open_flag(k), "ghost", "chev", small=True).pack(side="left")
             ui.Button(row, "I know, stop reminding me", lambda k=step["key"]: self.accept(k), "quiet", "ok", small=True).pack(side="left", padx=px(8))
 
+        self._points(body)
         self._section(body, "Fleet", f"{len(s['agents'])} agents watched")
         if s["agents"]:
             card = self._card(body, pad=10)
@@ -462,6 +464,52 @@ class App:
                 ui.label(cell, STATE_WORD.get(agent["state"], agent["state"]), "small", ui.MUTED).pack(side="left")
         elif s["paused"]:
             self._empty(body, "Paused", "Smith is not watching the fleet while it is paused.", "pause")
+
+    def _points(self, body):
+        """Where the points went: every flag that lowers the score, with what fixing it gives back."""
+        s = self.snap
+        parts = s["score_parts"]
+        if not s["ok"] or not parts:
+            return
+        lost = sum(p["points"] for p in parts)
+        value = int(s["score"].get("value") or 0)
+        self._section(body, "Where the points went", f"100 - {lost} = {value}" if lost <= 100 else f"{lost} points lost")
+        card = self._card(body, pad=6)
+        shown = parts if self.all_points else parts[:5]
+        top = max(p["points"] for p in parts)
+        for i, part in enumerate(shown):
+            if i:
+                tk.Frame(card.body, bg=ui.LINE, height=1).pack(fill="x", padx=px(8))
+            col = ui.LEVEL[part["level"]]
+            row = tk.Frame(card.body, bg=ui.CARD, cursor="hand2")
+            row.pack(fill="x", padx=px(8), pady=px(7))
+            slot = tk.Frame(row, bg=ui.CARD, width=px(46), height=px(22))      # one width, so the bars line up
+            slot.pack(side="right")
+            slot.pack_propagate(False)
+            gain = ui.Chip(slot, f"+{part['gain']}", ui.ACCENT)
+            gain.pack(side="right")
+            bar = ui.Bar(row, part["points"] / top, col, height=5)
+            bar.configure(width=px(90))
+            bar.pack(side="right", padx=px(12))
+            dot = ui.dot(row, col, 8)
+            dot.pack(side="left")
+            title = ui.label(row, api.plain(part["title"]), "body", ui.TEXT, cursor="hand2")
+            title.pack(side="left", padx=(px(8), 0))
+            for wdg in (row, gain, bar, dot, title):
+                wdg.bind("<Button-1>", lambda _e, k=part["key"]: self.open_flag(k))
+            ui.hover(row, lambda t=title: t.winfo_exists() and t.configure(fg=ui.STRONG),
+                     lambda t=title: t.winfo_exists() and t.configure(fg=ui.TEXT))
+        foot = tk.Frame(body, bg=ui.BG)
+        foot.pack(fill="x", pady=(px(8), 0))
+        ui.label(foot, "The green number is what the score gains when that flag is fixed or accepted. Click a line to open it.",
+                 "tiny", ui.MUTED, wrap=True).pack(side="left", fill="x", expand=True)
+        if len(parts) > 5:
+            ui.Button(foot, "Show fewer" if self.all_points else f"Show all {len(parts)}", self.toggle_points, "quiet",
+                      "up" if self.all_points else "down", small=True, bg=ui.BG).pack(side="right")
+
+    def toggle_points(self):
+        self.all_points = not self.all_points
+        self._render(keep_scroll=True)
 
     def _split(self, parent):
         """How the open flags split up by how serious they are: one bar, and a legend you can click."""
