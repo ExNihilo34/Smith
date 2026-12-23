@@ -52,3 +52,5 @@
 - v3.20.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.20.0: the score shows which way it is heading. Next to the security score on Overview a small mark now says 'Up 4 since yesterday' in green or 'Down 5 since yesterday' in red. It appears only when the score really moved.
 
 - v3.21.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.21.0: a shorter 'for your information' list. Six nearly identical flags, one per agent ('Zapp installs 7 add-ons without a fixed version' and so on), are now one line: '6 agents install add-ons without a fixed version', with each agent's file listed inside. Nothing is posted to Discord because of the regrouping. Also fixed: the 'Let Smith fix this' button of 3.18.0 now appears on grouped flags too, such as the zips that hold key files.
+
+- v3.22.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.22.0: hints. Rest the mouse on a small mark and a short hint explains it: the score ring, 'Watch-only', 'Discord connected', the up or down mark, the green +points, an agent's version number and the state at the bottom left.

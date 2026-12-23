@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.21.0** (run 22). Installed on this PC: see "Installed" below.
+**3.22.0** (run 23). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -206,6 +206,16 @@ Auditor (secrets and safety), Librarian (versions and backups).
   writes a slightly different sentence). Both sentences are recognised now, and a test ties them to the engine.
 - Tests: 1 more, 1 widened.
 
+### Run 23: v3.22.0 (hints)
+- Rest the mouse on a mark and a small dark hint explains it: the score ring, Watch-only / Fixing on, Discord,
+  the trend mark, "new since your last visit", the green +points, an agent's version, the state at the bottom left.
+  New `ui.tip`, `ui.show_tip`, `ui.hide_tip` (one hint at a time; gone on click, leave or redraw).
+- Considered and left out: a check of who may read the live key files (Windows file permissions). On this
+  one-person PC it would add a flag that stays open and that Smith cannot fix in watch-only mode; the known
+  risk is already stated in Smith's Discord summary. Kept under "Next ideas" for when an automatic fix exists.
+- Not verified with a real mouse (no way to move one from here): the show and hide logic is tested directly.
+- Tests: 1 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -238,6 +248,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.19.0 | 592 | see Installed |
 | 3.20.0 | 593 | see Installed |
 | 3.21.0 | 594 | see Installed |
+| 3.22.0 | 595 | see Installed |
 
 ## Installed
 

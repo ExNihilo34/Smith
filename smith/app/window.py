@@ -25,6 +25,10 @@ FILTERS = (("open", "Open"), ("critical", "Look now"), ("warning", "Worth a look
            ("accepted", "Accepted"))
 STATE_WORD = {"ok": "Running", "off": "Off by schedule", "missed": "Missed its run", "quiet": "Gone quiet",
               "down": "Not running", "stale": "Gone quiet", "unknown": "Unknown"}
+STATE_HINT = {"Watching": "Smith's Windows task looks at the fleet every 2 minutes. All is as it should be.",
+              "Paused": "You paused Smith. It checks nothing and posts nothing until you resume it on Controls.",
+              "Not looking": "No finished look for a while. Smith's Windows task may be off or the PC was asleep.",
+              "Waiting": "Smith has not finished a first look yet. Press Look now to see what it sees."}
 STATE_LEVEL = {"ok": "ok", "off": "off", "missed": "warning", "quiet": "warning", "stale": "warning", "down": "critical"}
 
 
@@ -169,6 +173,8 @@ class App:
         self._foot_dot.pack(side="left")
         self._foot_state = ui.label(row, "", "bold", ui.TEXT)
         self._foot_state.pack(side="left", padx=(px(6), 0))
+        for wdg in (self._foot_dot, self._foot_state):
+            ui.tip(wdg, lambda: STATE_HINT.get(self._foot_state.cget("text"), ""))
         self._foot_when = ui.label(foot, "", "tiny", ui.MUTED)
         self._foot_when.pack(anchor="w", pady=(px(3), 0))
 
@@ -413,6 +419,8 @@ class App:
         size = px(168)
         ring = tk.Canvas(hero.body, width=size, height=size, bg=ui.CARD, highlightthickness=0)
         ring.pack(side="left")
+        ui.tip(ring, "The security score: 100 minus points for every open security flag you have not accepted. "
+                     "'Where the points went' below lists them.")
         shown = value if s["ok"] else 0
         start = self._ring_from if self._ring_from is not None and self.visible else shown
         pic = ring.create_image(0, 0, anchor="nw", image=ui.ring_image(ring, size, px(11), start / 100, color, glow=0.14))
@@ -429,16 +437,24 @@ class App:
         chips = ui.Flow(words, bg=ui.CARD)
         chips.pack(fill="x", pady=(px(12), 0))
         mode_color = ui.ACCENT if s["watch_only"] else ui.LEVEL["warning"]
-        for text, col in ((("Watch-only" if s["watch_only"] else "Fixing on"), mode_color),
-                          ("Discord connected" if "set up" in s["discord"].lower() else "Discord off", ui.LEVEL["info"])):
-            chips.add(ui.Chip(chips, text, col))
+        discord_on = "set up" in s["discord"].lower()
+        for text, col, hint in (
+                (("Watch-only" if s["watch_only"] else "Fixing on"), mode_color,
+                 "Smith only watches and tells you. It changes nothing on this PC." if s["watch_only"] else
+                 "Smith puts a short list of things right by itself. Every fix can be undone on the Controls screen."),
+                ("Discord connected" if discord_on else "Discord off", ui.LEVEL["info"],
+                 "Smith posts what is new to your Discord channel." if discord_on else
+                 "No Discord address is set up, so Smith can only tell you here. setup_discord_smith.bat sets it up.")):
+            chips.add(ui.tip(ui.Chip(chips, text, col), hint))
         moved = api.score_change(self.home, value) if s["ok"] else None
         if moved:                                     # which way the score is heading
             arrow = "\u25b2" if moved["delta"] > 0 else "\u25bc"
-            chips.add(ui.Chip(chips, f"{arrow} {moved['words'][0].upper()}{moved['words'][1:]}",
-                              ui.ACCENT if moved["delta"] > 0 else ui.LEVEL["critical"]))
+            chips.add(ui.tip(ui.Chip(chips, f"{arrow} {moved['words'][0].upper()}{moved['words'][1:]}",
+                                     ui.ACCENT if moved["delta"] > 0 else ui.LEVEL["critical"]),
+                             "The security score now, compared with what Smith wrote down about a day ago."))
         if self.fresh:
-            chips.add(ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT))
+            chips.add(ui.tip(ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT),
+                             "Flags that opened since you last closed this window. They carry a 'New' mark on the Flags screen."))
         if s["ok"] and s["flags"]:
             self._split(words)
 
@@ -510,7 +526,8 @@ class App:
             slot = tk.Frame(row, bg=ui.CARD, width=px(46), height=px(22))      # one width, so the bars line up
             slot.pack(side="right")
             slot.pack_propagate(False)
-            gain = ui.Chip(slot, f"+{part['gain']}", ui.ACCENT)
+            gain = ui.tip(ui.Chip(slot, f"+{part['gain']}", ui.ACCENT),
+                          f"The score rises by {part['gain']} when this flag is fixed or accepted.")
             gain.pack(side="right")
             bar = ui.Bar(row, part["points"] / top, col, height=5)
             bar.configure(width=px(90))
@@ -765,7 +782,7 @@ class App:
             ui.dot(top, ui.LEVEL[level], 9).pack(side="left")
             ui.label(top, a["name"], "h2", ui.STRONG).pack(side="left", padx=(px(8), px(10)))
             if a["version"]:
-                ui.Chip(top, "v" + a["version"], ui.MUTED).pack(side="left")
+                ui.tip(ui.Chip(top, "v" + a["version"], ui.MUTED), "The version this agent is running now.").pack(side="left")
             word = STATE_WORD.get(a["state"], a["state"])
             ui.label(top, word, "bold", ui.LEVEL[level] if level != "off" else ui.MUTED).pack(side="right")
             if a.get("flags"):                        # straight to this agent's open flags

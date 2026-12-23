@@ -1014,6 +1014,22 @@ class WindowTests(EngineCase):
         chart.light(2)
         self.assertEqual(seen[-1], 2)
 
+    def test_hints_show_one_at_a_time_and_go_away(self):
+        app, window = self.build()
+        first = ui.show_tip(app._foot_state, "A hint")
+        self.assertEqual(first.winfo_children()[0].cget("text"), "A hint")
+        second = ui.show_tip(app._foot_dot, "Another")
+        self.assertFalse(first.winfo_exists(), "the earlier hint is gone")
+        self.assertTrue(second.winfo_exists())
+        ui.hide_tip(app._foot_dot)
+        self.assertFalse(second.winfo_exists())
+        self.assertIsNone(ui.show_tip(app._foot_state, ""), "no words, no hint")
+        ui.hide_tip(app._foot_state)                         # hiding when nothing is shown is fine
+        for word in ("Watching", "Paused", "Not looking", "Waiting"):
+            self.assertTrue(window.STATE_HINT[word])
+        app._chrome()
+        self.assertIn(app._foot_state.cget("text"), window.STATE_HINT, "every state the footer can show has a hint")
+
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window
         app = window.App(self.home, visible=False)

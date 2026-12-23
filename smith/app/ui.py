@@ -268,6 +268,83 @@ def ease_out(t: float) -> float:
     return 1 - (1 - t) ** 3
 
 
+# ---------------------------------------------------------------------------- hints
+def tip(widget, text, delay_ms: int = 500):
+    """A small dark hint that appears when the mouse rests on widget. `text` may be a function, asked when shown.
+
+    Only for widgets without children (a chip, a label, a dot): on a frame the hint would flicker."""
+    state = {"after": None}
+
+    def cancel(_event=None):
+        if state["after"] is not None:
+            try:
+                widget.after_cancel(state["after"])
+            except tk.TclError:
+                pass
+            state["after"] = None
+        hide_tip(widget)
+
+    def due():
+        state["after"] = None
+        try:
+            if not widget.winfo_exists() or not widget.winfo_viewable():
+                return
+            x, y = widget.winfo_pointerxy()
+            if widget.winfo_containing(x, y) is not widget:
+                return                                 # the mouse has moved on
+        except tk.TclError:
+            return
+        show_tip(widget, text() if callable(text) else text)
+
+    def arm(_event=None):
+        cancel()
+        state["after"] = widget.after(delay_ms, due)
+
+    widget.bind("<Enter>", arm, add="+")
+    for event in ("<Leave>", "<ButtonPress>", "<Destroy>"):
+        widget.bind(event, cancel, add="+")
+    return widget
+
+
+def show_tip(widget, text: str):
+    """Put the hint window under widget (above it when there is no room below). One hint per window at a time."""
+    hide_tip(widget)
+    if not text:
+        return None
+    top = widget.winfo_toplevel()
+    win = tk.Toplevel(top, bg=LINE_HI)
+    win.wm_overrideredirect(True)
+    try:
+        win.attributes("-topmost", True)
+    except tk.TclError:
+        pass
+    tk.Label(win, text=text, font=F["small"], fg=TEXT, bg=FIELD, justify="left", wraplength=px(300), padx=px(10),
+             pady=px(7), bd=0).pack(padx=1, pady=1)
+    win.update_idletasks()
+    w, h = win.winfo_reqwidth(), win.winfo_reqheight()
+    x = min(max(px(4), widget.winfo_rootx()), max(px(4), widget.winfo_screenwidth() - w - px(4)))
+    y = widget.winfo_rooty() + widget.winfo_height() + px(6)
+    if y + h > widget.winfo_screenheight() - px(4):
+        y = widget.winfo_rooty() - h - px(6)
+    win.geometry(f"+{x}+{y}")
+    top._smith_tip = win
+    return win
+
+
+def hide_tip(widget):
+    try:
+        top = widget.winfo_toplevel()
+    except tk.TclError:
+        return
+    win = getattr(top, "_smith_tip", None)
+    top._smith_tip = None
+    if win is not None:
+        try:
+            win.destroy()
+        except tk.TclError:
+            pass
+
+
 def hover(widget, enter, leave) -> None:
     """Call enter() when the mouse comes over widget or anything inside it, leave() when it is really gone."""
     def is_inside(event):
