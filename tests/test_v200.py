@@ -126,6 +126,33 @@ class GroupingTests(EngineCase):
         self.assertNotIn("items", flag, "three fit in the short list already")
         self.assertNotIn("items", self.state_now()["open"]["security.zip_keys"])
 
+    def test_3280_one_cause_one_flag_for_morpheus_and_the_folding_is_silent(self):
+        def effects(c):
+            c.flag("morpheus.failing", "Morpheus", "warning", "Morpheus's checks are failing", "d")
+            c.flag("heartbeat.Morpheus.stale", "Morpheus", "warning", "Morpheus has gone quiet", "d")
+            c.flag("heartbeat.Key.stale", "Key", "warning", "Key has gone quiet", "d")
+
+        def cause_too(c):
+            effects(c)
+            c.flag("morpheus.signin", "Morpheus", "warning", "Morpheus needs you to sign in to Robinhood again", "d")
+
+        self.tick(effects, NOW)
+        self.assertEqual({f["key"] for f in self.status()["flags"]},
+                         {"morpheus.failing", "heartbeat.Morpheus.stale", "heartbeat.Key.stale"})
+        before = len(self.rec.messages)
+        for i in range(1, 6):
+            self.tick(cause_too, NOW + 120 * i)
+        self.assertEqual({f["key"] for f in self.status()["flags"]}, {"morpheus.signin", "heartbeat.Key.stale"})
+        new = "\n".join(str(m) for m in self.rec.messages[before:])
+        self.assertIn("sign in to Robinhood", new)
+        self.assertNotIn("cleared", new.lower(), "nothing was fixed, so nothing is called cleared")
+        self.assertNotIn("gone quiet", new)
+        before = len(self.rec.messages)
+        for i in range(6, 12):
+            self.tick(effects, NOW + 120 * i)          # the sign-in works again but Morpheus is still silent: that is news
+        self.assertIn("heartbeat.Morpheus.stale", {f["key"] for f in self.status()["flags"]})
+        self.assertIn("gone quiet", "\n".join(str(m) for m in self.rec.messages[before:]))
+
     def test_taking_over_from_1x_is_silent(self):
         self.tick(lambda c: None, NOW)
         state = self.state_now()

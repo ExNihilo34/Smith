@@ -296,15 +296,27 @@ def run_checks(ctx: Context, checks=None) -> None:
     ctx.findings = triage.group_findings(ctx.findings, Finding)
 
 
-# When an agent's own check already says "it is down", the general "gone quiet" finding says the same thing twice.
-SAME_THING = {"zapp.down": "heartbeat.Zapp.stale"}
+# One cause, one flag. When an agent's own check already says "it is down", the general "gone quiet" finding says
+# the same thing twice. 3.28.0: while Morpheus waits for a new Robinhood sign-in, its failing checks and its
+# silence are consequences of that one thing (they used to cost six Discord lines every weekday morning).
+SAME_THING = {"zapp.down": ("heartbeat.Zapp.stale",),
+              "morpheus.signin": ("morpheus.failing", "morpheus.stuck", "heartbeat.Morpheus.stale")}
 
 
 def drop_repeats(ctx: Context) -> None:
     keys = {f.key for f in ctx.findings}
-    hide = {quiet for loud, quiet in SAME_THING.items() if loud in keys}
-    if hide:
-        ctx.findings = [f for f in ctx.findings if f.key not in hide]
+    hide = {quiet for loud, quiets in SAME_THING.items() if loud in keys for quiet in quiets}
+    if not hide:
+        return
+    ctx.findings = [f for f in ctx.findings if f.key not in hide]
+    # A consequence that was already open is folded into its cause without a "cleared" message: nothing was fixed.
+    state = ctx.state if isinstance(ctx.state, dict) else {}
+    for key in hide:
+        folded = isinstance(state.get("open"), dict) and state["open"].pop(key, None) is not None
+        if isinstance(state.get("pending"), dict):
+            state["pending"].pop(key, None)
+        if folded:
+            log.info("Folded %s into its cause without a message.", key)
 
 
 def format_item(icon: str, agent: str, title: str, detail: str = "", where: str = "") -> str:

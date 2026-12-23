@@ -117,6 +117,35 @@ class TestLog(MorpheusCase):
         self.assertEqual(f.level, "warning")
         self.assertNotIn("abcdefgh12345678", f.title + f.detail)
 
+    def test_3280_the_sign_in_flag_stays_until_a_good_check_not_until_the_next_morning(self):
+        day = 86400
+        self.state_file([track()], last_ok=util.iso(self.now - 7 * day))
+        self.run_m()
+        self.append(LOG, "2026-11-27 10:01:12,000 WARNING Robinhood sign-in needed: double-click signin_morpheus.bat\n")
+        self.assertEqual(self.keys(self.run_m(now=self.now + 120)), {"morpheus.signin"})
+        # the afternoon: the log is silent and the hold time is long over
+        self.assertEqual(self.keys(self.run_m(now=self.now + 6 * 3600)), {"morpheus.signin"})
+        # next morning Morpheus starts again and writes its health file before it fails: that is not a good check
+        self.health(60, now=self.now + day)
+        ctx = self.run_m(now=self.now + day)
+        self.assertEqual(self.keys(ctx), {"morpheus.signin"})
+        self.assertIn("not listed separately", self.find(ctx, "morpheus.signin").detail)
+        # the owner signs in: Morpheus has a good check
+        self.state_file([track()], last_ok=util.iso(self.now + day + 600))
+        self.assertEqual(self.keys(self.run_m(now=self.now + day + 720)), set())
+        self.assertEqual(self.keys(self.run_m(now=self.now + day + 840)), set(), "and it stays away")
+
+    def test_3280_morpheus_own_mark_keeps_the_flag_and_silence_lets_go_after_five_days(self):
+        day = 86400
+        self.state_file([track()], alerted_signin=True)
+        self.assertEqual(self.keys(self.run_m()), {"morpheus.signin"})
+        self.state_file([track()], alerted_signin=False)            # Morpheus wipes its mark every morning
+        self.assertEqual(self.keys(self.run_m(now=self.now + day)), {"morpheus.signin"})
+        self.assertEqual(self.keys(self.run_m(now=self.now + 4.9 * day)), {"morpheus.signin"})
+        self.assertEqual(self.keys(self.run_m(now=self.now + 5.1 * day)), set(), "no fresh sign for five days: let go")
+        self.state_file([track()], alerted_signin=True)
+        self.assertEqual(self.keys(self.run_m(now=self.now + 5.2 * day)), {"morpheus.signin"}, "a new sign opens it again")
+
     def test_ordinary_lines_are_ignored(self):
         self.run_m()
         self.append(LOG, "2026-11-27 10:01:12,000 INFO No fresh prices (market holiday or data delay); nothing to do\n"

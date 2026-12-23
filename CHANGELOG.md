@@ -64,3 +64,5 @@
 - v3.26.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.26.0: flags that only need your 'yes, that was me' (new programs that start by themselves, changed startup scripts) now have a 'These are fine' button right on the flag, instead of sending you to a .bat file. It asks once before it approves.
 
 - v3.27.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.27.0: 'Copy all' on the Flags screen. One click puts every flag listed there on the clipboard as plain text, ready to paste to Claude when a flag says 'ask Claude'. Key contents are never included.
+
+- v3.28.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.28.0: one problem, one flag. Morpheus has been waiting for a new Robinhood sign-in, and Smith reported that as about six Discord lines every weekday morning (cleared, back again, checks failing, gone quiet). Now there is one steady flag until the sign-in works again, and the knock-on effects are not listed separately.

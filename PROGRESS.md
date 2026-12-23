@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.27.0** (run 28). Installed on this PC: see "Installed" below.
+**3.28.0** (run 29). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -261,6 +261,20 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - An empty list copies nothing and says so, so it never wipes what was on the clipboard.
 - Tests: 1 widened.
 
+### Run 29: v3.28.0 (one cause, one flag: Morpheus's sign-in)
+- Found by reading Smith's own log, not the code. Morpheus has needed a new Robinhood sign-in since 12-15.
+  Every weekday that cost six Discord lines: at 6:32 two flags "cleared" (Morpheus starts the day with a clean
+  slate), at 6:50 "needs you to sign in" and "checks are failing" came back, at 7:12 "has gone quiet", at 1:18 PM
+  another "cleared". Nothing had changed on any of those days.
+- `checks/morpheus.py`: the sign-in flag now stays from the first sign until Morpheus has a good check again
+  (its state.json `last_ok` newer than the first sign). With no fresh sign at all it lets go after 5 days
+  (`[morpheus] signin_keep_days`), so it cannot stay for ever on a guess.
+- `engine.SAME_THING`: while the sign-in flag is open, "checks are failing", "stuck" and "gone quiet / stopped"
+  for Morpheus are its consequences and are not listed. One already open is folded without a "cleared" line.
+  When the sign-in works again and Morpheus is still silent, that is reported as new.
+- Morpheus itself was only read, never touched.
+- Tests: 3 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -299,6 +313,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.25.0 | 599 | see Installed |
 | 3.26.0 | 601 | see Installed |
 | 3.27.0 | 601 | see Installed |
+| 3.28.0 | 604 | see Installed |
 
 ## Installed
 

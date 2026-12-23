@@ -56,6 +56,35 @@ def _hold_s(cfg, plan) -> float:
     return _n(cfg, "trouble_hold_s", default)
 
 
+SIGNIN_KEEP_DAYS = 5.0      # with no fresh word from Morpheus at all, the sign-in flag lets go after this long
+
+
+def _signin(ctx, home, saw_now: bool) -> bool:
+    """True while Morpheus is waiting for a new Robinhood sign-in. One flag from the first sign until it works again.
+
+    3.28.0. Before, the flag followed Morpheus's log from run to run. Morpheus starts every market day with a
+    clean slate and fails again ten minutes later, so the flag cleared at 6:32 and came back at 6:50 every weekday.
+    Now only a good check (state.json's last_ok) after the need was first seen ends it; without any fresh sign for
+    SIGNIN_KEEP_DAYS it lets go by itself, so it can never stay for ever on a guess.
+    """
+    mem = ctx.mem("morpheus")
+    state = util.read_json(home / "data" / "state.json")
+    state = state if util.is_dict(state) else {}
+    since, seen = util.num(mem.get("signin_since")), util.num(mem.get("signin_seen"))
+    if since is not None:
+        last_ok = util.parse_iso(state.get("last_ok")) if isinstance(state.get("last_ok"), str) else None
+        keep_s = _n(ctx.cfg.get("morpheus", {}) if util.is_dict(ctx.cfg) else {}, "signin_keep_days", SIGNIN_KEEP_DAYS) * 86400
+        if (last_ok is not None and last_ok > since) or ctx.now - (seen if seen is not None else since) > keep_s:
+            mem.pop("signin_since", None)
+            mem.pop("signin_seen", None)
+            since = None
+    if saw_now or state.get("alerted_signin") is True:
+        mem["signin_seen"] = ctx.now
+        if since is None:
+            since = mem["signin_since"] = ctx.now
+    return since is not None
+
+
 def _log(ctx, home, hold_s: float) -> None:
     """One flag while trouble keeps coming, not one per line.
 
@@ -75,8 +104,7 @@ def _log(ctx, home, hold_s: float) -> None:
     if fail_line is not None:
         mem["fail_at"] = ctx.now
         mem["fail_line"] = util.quote_line(fail_line, 160)
-    if signin_line is not None:
-        mem["signin_at"] = ctx.now
+    mem.pop("signin_at", None)                 # the memory of 3.27.0 and older
 
     # A good check after the trouble was seen means it is over.
     good = fleetmap.heartbeat(ctx.root, NAME, ctx.now)
@@ -91,10 +119,11 @@ def _log(ctx, home, hold_s: float) -> None:
             return False
         return True
 
-    if active("signin_at"):
+    if _signin(ctx, home, signin_line is not None):
         ctx.flag("morpheus.signin", NAME, "warning", "Morpheus needs you to sign in to Robinhood again",
-                 "Its log says the Robinhood sign-in has run out, so it cannot read prices and is not practising. "
-                 "Only practice money is involved. Double-click signin_morpheus.bat in the Morpheus folder.",
+                 "Its Robinhood sign-in has run out, so it cannot read prices and is not practising. "
+                 "Only practice money is involved. Double-click signin_morpheus.bat in the Morpheus folder. "
+                 "Until then its checks fail and it stops reporting; that belongs to this flag and is not listed separately.",
                  ctx.rel(path))
     if active("fail_at"):
         quoted = mem.get("fail_line") or ""
@@ -126,11 +155,6 @@ def _state(ctx, home) -> None:
                  where, confirm=3)
         return
 
-    if state.get("alerted_signin") is True:
-        ctx.flag("morpheus.signin", NAME, "warning", "Morpheus needs you to sign in to Robinhood again",
-                 "Morpheus has marked itself as waiting for a new Robinhood sign-in, so it is not practising. "
-                 "Only practice money is involved. Double-click signin_morpheus.bat in the Morpheus folder.",
-                 where)
     if state.get("alerted_stale") is True:
         ctx.flag("morpheus.stuck", NAME, "warning", "Morpheus says it has not had a good check for over 2 hours",
                  "Morpheus has marked itself as stuck during market hours. Only practice money is involved. "
