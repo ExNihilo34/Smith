@@ -72,3 +72,5 @@
 - v3.30.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.30.0: a softer arrival. The window no longer pops up half-drawn: it appears fully drawn and fades in quickly. Small messages rise into place and hints ease in.
 
 - v3.31.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.31.0: a safety pass over the code written tonight. Odd file names can no longer bend a Discord message out of shape, and the checking tool can never leave Smith paused or a flag accepted by accident. Nothing changes in daily use.
+
+- v3.32.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.32.0: while Morpheus waits for a new Robinhood sign-in, its line on the Fleet screen and in the morning summary now says exactly that, instead of 'stopped early', which sounded like a crash.

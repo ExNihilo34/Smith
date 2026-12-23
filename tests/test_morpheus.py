@@ -191,6 +191,20 @@ class TestState(MorpheusCase):
         ctx = self.run_m()
         self.assertEqual(self.keys(ctx), {"morpheus.signin", "morpheus.stuck"})
 
+    def test_3320_the_fleet_line_names_the_cause_while_the_sign_in_is_missing(self):
+        self.state_file([track()], alerted_signin=True)
+        ctx = self.ctx()
+        ctx.agents["Morpheus"] = {"state": "warning", "version": "1.2.1", "words": "stopped early in its window"}
+        morpheus.run(ctx)
+        self.assertIn("sign in to Robinhood", ctx.agents["Morpheus"]["words"])
+        self.assertEqual(ctx.agents["Morpheus"]["state"], "warning", "the colour is still heartbeat's call")
+        self.state_file([track()])
+        self.state["mem"]["morpheus"].clear()
+        ctx = self.ctx()
+        ctx.agents["Morpheus"] = {"state": "ok", "version": "1.2.1", "words": "running"}
+        morpheus.run(ctx)
+        self.assertNotIn("sign in", ctx.agents["Morpheus"]["words"])
+
     def test_unreadable_state_needs_three_looks(self):
         self.put(STATE, '{"tracks": [')
         ctx = self.run_m()

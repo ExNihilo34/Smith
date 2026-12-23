@@ -2,6 +2,43 @@
 
 Newest first. Each entry: what the numbers said, what changed, what was measured, what is next.
 
+## 2026-12-23: v3.0.0 to v3.31.0 (the overnight rebuild)
+
+One night, many small versions. The run-by-run record is in `PROGRESS.md`; this is the short form.
+
+**What the live 2.0.0 showed**
+- Its own page was a web page in the browser, which the owner no longer wanted.
+- Smith's log held the real complaints: six Discord lines every weekday morning about one unfixed Morpheus
+  sign-in; "8 new things start by themselves" for the fleet's own tasks and two do-nothing placeholders; lists
+  that stopped at eight items with "and 11 more"; advice that pointed at .bat files.
+
+**What changed**
+- Look: a native desktop app (`smith/app`, Tk from the standard library) replaced the browser page. Same dark
+  green identity, redrawn: score ring, cards, charts that answer the mouse, hints, a window that fades in fully
+  drawn, no flicker on refresh.
+- Ease of use: accept, take back, pause, approve, undo a fix, "Let Smith fix this", "These are fine", "Show all",
+  "Copy all", search, keyboard, "What's new", "Where the points went", a score trend mark.
+- Security: Windows firewall and antivirus facts, tasks started inside the fleet folder recognised, one flag
+  per cause (Morpheus sign-in), six per-agent info flags folded into one, and a new check that warns before a
+  key file can be pushed to GitHub (`checks/repos.py`).
+- Reliability: a lock so a click in the app and a look can no longer overwrite each other; app faults are
+  written down instead of vanishing; the installer package is built from the last commit only.
+- Housekeeping: `tools/archive_versions.py` (old versions into checked zips), `tools/app_shot.py` (pictures of
+  every screen), `tools/app_drive.py` (uses every feature and reports).
+
+**Measured**
+- Tests: 493 at 2.0.0, about 610 now; every install ran them all (3.2.0, 3.6.0, 3.14.0, 3.21.0, 3.27.0, 3.31.0).
+- The security score on the real PC went from 61 to 71 without anyone fixing anything: three false alarms
+  and their points are gone. A look still takes 2 to 4 seconds.
+
+**Ideas for next time**
+- A 7-day score line on Overview (the numbers are only kept since tonight, so it would have been empty today).
+- Let fix mode rebuild backup zips without their `.env` files (still only flagged).
+- "One cause, one flag" for Meowth when Robinhood is not reachable (warnings, errors and "not active" are
+  three lines for one cause). Needs care: Meowth handles real money.
+- Key-file permissions: left out on purpose until Smith can also fix what it finds.
+- Watch `never_acted_on` in the brief: the stray key copies and the zips have been open for 25 days.
+
 ## 2026-12-20: v2.0.0 (the redesign)
 
 **What the live 1.1.3 showed** (12,482 looks since 2026-11-28)

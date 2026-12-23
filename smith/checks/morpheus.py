@@ -120,6 +120,9 @@ def _log(ctx, home, hold_s: float) -> None:
         return True
 
     if _signin(ctx, home, signin_line is not None):
+        info = ctx.agents.get(NAME) if util.is_dict(getattr(ctx, "agents", None)) else None
+        if util.is_dict(info):                 # the fleet line names the cause instead of only "stopped early"
+            info["words"] = "waiting for you to sign in to Robinhood again, so it is not practising"
         ctx.flag("morpheus.signin", NAME, "warning", "Morpheus needs you to sign in to Robinhood again",
                  "Its Robinhood sign-in has run out, so it cannot read prices and is not practising. "
                  "Only practice money is involved. Double-click signin_morpheus.bat in the Morpheus folder. "

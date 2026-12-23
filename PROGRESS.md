@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.31.0** (run 32). Installed on this PC: see "Installed" below.
+**3.32.0** (run 33). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -307,6 +307,14 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
 - Looked at and left as is: `report_text` and `full_detail` pass through `util.redact`; "These are fine" asks
   before approving; `repos.remote` drops any name or password from a push address; the index reader stops at
   32 MB, 2 million entries and any malformed entry.
+- Tests: 1 more.
+
+### Run 33: v3.32.0 (the fleet line names the cause)
+- Follow-up to run 29, seen in a real "Look now": Morpheus's line still read "stopped early in its 6:30 AM to
+  1:00 PM yesterday window", which sends the reader looking for a crash. While the sign-in is missing the line
+  now reads "waiting for you to sign in to Robinhood again, so it is not practising". That one line is what the
+  Fleet screen, Overview and the 8 AM Discord summary all show.
+- `ITERATION_LOG.md` has tonight's entry.
 - Tests: 1 more.
 
 ## Cleanup log
