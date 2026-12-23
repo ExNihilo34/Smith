@@ -297,6 +297,16 @@ class ConvenienceTests(EngineCase):
         from smith import __version__
         self.assertEqual(api.whats_new(self.home, 1)[0]["version"], __version__)
 
+    def test_ages_are_whole_everyday_units(self):
+        day = 86400
+        for seconds, words in ((0, "just now"), (89, "just now"), (90, "2 minutes"), (60 * 60, "60 minutes"),
+                               (5400, "2 hours"), (19.2 * 3600, "19 hours"), (36 * 3600, "2 days"), (25.1 * day, "25 days"),
+                               (59 * day, "59 days"), (61 * day, "2 months"), (400 * day, "13 months"), (-5, "just now")):
+            self.assertEqual(api.age_short(seconds), words, seconds)
+        self.assertEqual(api.age_short(None), "")
+        self.tick(some_flags, NOW)
+        self.assertTrue(all(f["age_short"] for f in api.snapshot(self.home, NOW + 7200)["flags"]))
+
     def test_arrived_needs_a_first_look_and_skips_quiet_kinds(self):
         self.assertEqual(api.arrived({"ok": False, "flags": []}, {"ok": True, "flags": [{"key": "a", "accepted": False, "level": "critical"}]}), [])
         before = {"ok": True, "flags": [{"key": "a", "accepted": False, "level": "warning"}]}

@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.11.0** (run 12). Installed on this PC: see "Installed" below.
+**3.12.0** (run 13). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -133,6 +133,12 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Buttons darken while pressed. Activity and About no longer redraw at every look either.
 - Tests: 3 more.
 
+### Run 13: v3.12.0 (flags you can read at a glance)
+- Each closed flag shows one muted line with why it matters, so the list can be read without opening anything.
+- Ages are whole units ("open 25 days", not "open 25.1 days"); new `api.age_short`.
+- Overview's "about 3 min" became "takes about 3 min" (it was easy to misread as the flag's age).
+- Tests: 1 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -155,6 +161,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.9.0 | 558 | see Installed |
 | 3.10.0 | 567 | see Installed |
 | 3.11.0 | 570 | see Installed |
+| 3.12.0 | 571 | see Installed |
 
 ## Installed
 

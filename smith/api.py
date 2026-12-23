@@ -58,6 +58,7 @@ def snapshot(home, now: float | None = None) -> dict:
             f["do"] = tip.get("do", "")
         f["since_ts"] = util.parse_iso(f.get("since")) or now
         f["age"] = util.age_words(now - f["since_ts"])
+        f["age_short"] = age_short(now - f["since_ts"])
         f["title"] = plain(f.get("title"))
         f["detail"] = plain(f.get("detail"))
         if f["accepted"]:
@@ -112,6 +113,23 @@ def snapshot(home, now: float | None = None) -> dict:
         "fingerprint": (util.mtime(store.path("data", "status.json")), util.mtime(store.path("data", "triage.json")),
                         store.exists("PAUSED")),
     }
+
+
+def age_short(seconds) -> str:
+    """How long something has been open, in whole everyday units: 'just now', '12 minutes', '19 hours', '25 days'."""
+    try:
+        seconds = max(0.0, float(seconds))
+    except (TypeError, ValueError):
+        return ""
+    if seconds < 90:
+        return "just now"
+    for size, one, many in ((60, "minute", "minutes"), (3600, "hour", "hours"), (86400, "day", "days")):
+        top = {60: 5400, 3600: 36 * 3600, 86400: 60 * 86400}[size]
+        if seconds < top:
+            n = max(1, int(round(seconds / size)))
+            return f"{n} {one if n == 1 else many}"
+    n = int(round(seconds / (30.4 * 86400)))
+    return f"{n} months"
 
 
 def _dict(value) -> dict:

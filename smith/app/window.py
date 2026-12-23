@@ -437,7 +437,7 @@ class App:
             ui.Chip(top, api.LEVEL_WORD[step["level"]], col).pack(side="left")
             ui.label(top, step.get("agent", ""), "small", ui.MUTED).pack(side="left", padx=px(10))
             if step.get("minutes"):
-                ui.label(top, f"about {int(step['minutes'])} min", "small", ui.MUTED).pack(side="right")
+                ui.label(top, f"takes about {int(step['minutes'])} min", "small", ui.MUTED).pack(side="right")
             ui.label(card.body, f"{i}.  {api.plain(step['title'])}", "h2", ui.STRONG, wrap=True).pack(fill="x", pady=(px(9), px(3)))
             if step.get("why"):
                 ui.label(card.body, step["why"], "body", ui.MUTED, wrap=True).pack(fill="x")
@@ -580,13 +580,19 @@ class App:
         agent.pack(side="left", padx=px(10))
         arrow = ui.glyph(top, "up" if is_open else "down", ui.MUTED, "icon_s")
         arrow.pack(side="right")
-        age = ui.label(top, f"open {f['age']}", "small", ui.MUTED)
+        opened = f.get("age_short") or f["age"]
+        age = ui.label(top, "opened just now" if opened == "just now" else f"open {opened}", "small", ui.MUTED)
         age.pack(side="right", padx=px(10))
         if f["key"] in self.fresh:
             ui.Chip(top, "New", ui.ACCENT).pack(side="right")
         title = ui.label(card.body, f["title"], "h3", ui.STRONG if not f["accepted"] else ui.TEXT, wrap=True, cursor="hand2")
         title.pack(fill="x", pady=(px(8), 0))
-        for wdg in (top, chip, agent, arrow, age, title):
+        clickable = [top, chip, agent, arrow, age, title]
+        if not is_open and f.get("why"):               # the gist without opening the flag
+            gist = ui.label(card.body, f["why"], "small", ui.MUTED, wrap=True, cursor="hand2")
+            gist.pack(fill="x", pady=(px(3), 0))
+            clickable.append(gist)
+        for wdg in clickable:
             wdg.bind("<Button-1>", lambda _e, k=f["key"]: self.toggle(k))
         if not is_open:
             return
