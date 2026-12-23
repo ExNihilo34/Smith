@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.29.0** (run 30). Installed on this PC: see "Installed" below.
+**3.30.0** (run 31). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -287,6 +287,14 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Sources: the index layout is from git's own documentation (gitformat-index: header, 62-byte entry, flags,
   padding, version 4 path compression).
 - Tests: 10 new (`tests/test_repos.py`), one of them against real git, including an index switched to version 4.
+
+### Run 31: v3.30.0 (soft arrival)
+- Look only. The window used to pop up and fill in while you watched. It now stays clear for the half second it
+  takes to draw, then eases to solid in about a sixth of a second. Measured on the real start path: opacity
+  0 for 0.45 s, then 76, 135, 179, 211, 233, 246, 255. A safety timer makes it solid after 1.5 s whatever happens.
+- Toasts rise into place and hints ease in instead of blinking on.
+- Tools and tests get a solid window at once (`App(..., fade=False)` is the default), so pictures are unaffected.
+- Tests: 1 more.
 
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).

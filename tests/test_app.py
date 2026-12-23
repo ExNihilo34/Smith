@@ -1143,6 +1143,32 @@ class WindowTests(EngineCase):
         buttons[0].command()
         self.assertEqual(asked, [1])
 
+    def test_the_window_fades_in_and_always_ends_solid(self):
+        from smith.app import window
+        self.tick(some_flags, time.time())
+        app = window.App(self.home, visible=True, fade=True)
+        self.addCleanup(app.destroy)
+        self.assertEqual(float(app.root.attributes("-alpha")), 0.0)
+        app.fade_in()
+        deadline = time.time() + 3
+        while app._fading and time.time() < deadline:
+            app.root.update()
+            time.sleep(0.01)
+        self.assertEqual(float(app.root.attributes("-alpha")), 1.0)
+        self.assertFalse(app._fading)
+        app.root.attributes("-alpha", 0.3)
+        app.fade_in(10**6)                                   # the safety net: one call makes it solid
+        self.assertEqual(float(app.root.attributes("-alpha")), 1.0)
+        plain, _w = self.build()
+        self.assertFalse(plain._fading, "only the real start fades; tools and tests get a solid window at once")
+
+        app.toast("Saved.")
+        deadline = time.time() + 2
+        while time.time() < deadline and int(app._toast.place_info()["y"]) != -ui.px(26):
+            app.root.update()
+            time.sleep(0.01)
+        self.assertEqual(int(app._toast.place_info()["y"]), -ui.px(26), "the toast comes to rest where it always sat")
+
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window
         app = window.App(self.home, visible=False)

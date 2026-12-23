@@ -68,3 +68,5 @@
 - v3.28.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.28.0: one problem, one flag. Morpheus has been waiting for a new Robinhood sign-in, and Smith reported that as about six Discord lines every weekday morning (cleared, back again, checks failing, gone quiet). Now there is one steady flag until the sign-in works again, and the knock-on effects are not listed separately.
 
 - v3.29.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.29.0: a new check for the mistake that cannot be taken back. Your agents push their own code to GitHub. If one of those folders is ever told to include a key file (.env or the Robinhood sign-in file), the next push would publish it for good. Smith now warns before that push. It only reads the list of file names, never the files. All 8 repos on this PC are clean today.
+
+- v3.30.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.30.0: a softer arrival. The window no longer pops up half-drawn: it appears fully drawn and fades in quickly. Small messages rise into place and hints ease in.

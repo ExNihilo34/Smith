@@ -328,6 +328,16 @@ def show_tip(widget, text: str):
         y = widget.winfo_rooty() - h - px(6)
     win.geometry(f"+{x}+{y}")
     top._smith_tip = win
+
+    def fade(step=0):                                  # a hint eases in; it is solid within a tenth of a second
+        try:
+            if win.winfo_exists():
+                win.attributes("-alpha", (0.4, 0.75, 1.0)[step])
+                if step < 2:
+                    win.after(25, lambda: fade(step + 1))
+        except tk.TclError:
+            pass
+    fade()
     return win
 
 

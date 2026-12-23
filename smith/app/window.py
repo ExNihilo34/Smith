@@ -61,7 +61,7 @@ def own_taskbar_button() -> None:
 
 
 class App:
-    def __init__(self, home, start: str = "overview", visible: bool = True):
+    def __init__(self, home, start: str = "overview", visible: bool = True, fade: bool = False):
         self.home = Path(home)
         ui.dpi_aware()
         own_taskbar_button()
@@ -69,6 +69,13 @@ class App:
         self.root = tk.Tk()
         if not visible:
             self.root.withdraw()
+        self._fading = False
+        if fade and visible:                   # 3.30.0: the window arrives softly instead of popping in half-drawn
+            try:
+                self.root.attributes("-alpha", 0.0)
+                self._fading = True
+            except tk.TclError:
+                pass
         self.root.title(TITLE)
         ui.init(self.root)
         self.root.configure(bg=ui.BG)
@@ -357,6 +364,16 @@ class App:
         self._toast.lift()
         self._toast_pill = pill
         self._toast_after = self.root.after(8000, self._clear_toast)
+        if self.visible:                       # it rises into place instead of blinking on
+            self._toast_rise(pill, 0)
+
+    def _toast_rise(self, pill, step: int, steps: int = 6):
+        if pill is not self._toast_pill or not self._toast.winfo_exists():
+            return
+        low = px(26) - int(px(14) * (1 - ui.ease_out((step + 1) / steps)))
+        self._toast.place_configure(y=-low)
+        if step < steps - 1:
+            self.root.after(16, lambda: self._toast_rise(pill, step + 1, steps))
 
     def _clear_toast(self):
         if self._toast_after:
@@ -1254,7 +1271,22 @@ class App:
         self.root.wait_window(win)
         return answer["yes"]
 
+    def fade_in(self, step: int = 0, steps: int = 9):
+        """Bring the window from clear to solid in about a sixth of a second. It can never be left clear."""
+        try:
+            last = step >= steps - 1
+            self.root.attributes("-alpha", 1.0 if last else ui.ease_out((step + 1) / steps))
+        except tk.TclError:
+            return
+        if last:
+            self._fading = False
+        else:
+            self.root.after(16, lambda: self.fade_in(step + 1, steps))
+
     def run(self):
+        if self._fading:
+            self.root.after(10, self.fade_in)
+            self.root.after(1500, lambda: self._fading and self.fade_in(10**6))     # belt and braces
         self.root.mainloop()
 
 
@@ -1262,7 +1294,7 @@ def main(home, start: str = "overview") -> int:
     if already_open():
         return 0
     try:
-        App(home, start).run()
+        App(home, start, fade=True).run()
     except Exception:
         # Started without a console (pythonw), so a problem would be invisible: keep it and say where it is.
         import traceback
