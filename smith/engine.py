@@ -692,7 +692,9 @@ def tick(home, root=None, now: float | None = None, notifier: notify.Notifier | 
     write_status(ctx, notifier, False, delivery)
     n_open = len(state.get("open", {}))
     if hourly or items:                           # 2.0.0: a line when something happened or once an hour, not every look
-        store.append_jsonl({"ts": util.iso(now), "metric": "open_flags", "value": n_open, "look_s": round(took, 3)},
+        live = [r for r in state.get("open", {}).values() if not r.get("accepted") and r.get("level") != "info"]
+        store.append_jsonl({"ts": util.iso(now), "metric": "open_flags", "value": n_open, "look_s": round(took, 3),
+                            "score": triage.score(state.get("open", {}))["value"], "need": len(live)},
                            "logs", "metrics.jsonl")
         store.trim_lines(1_000_000, "logs", "metrics.jsonl")
         store.trim_lines(2_000_000, "data", "flags.jsonl")

@@ -10,6 +10,7 @@ what is left waits for the next round.
 from __future__ import annotations
 
 import os
+import json
 import re
 import time
 from pathlib import Path
@@ -144,13 +145,46 @@ def _summary(ctx, table: dict, fresh_only: bool) -> tuple[list, set]:
     return rows, kinds
 
 
+CACHE = ("data", "leaks_cache.json")
+
+
+def _load_cache(ctx, mem: dict) -> dict:
+    """What each file looked like at the last scan. 3.1.0: kept in its own file, because it holds a line for every
+    script on the PC (over a megabyte) and Smith's memory file is rewritten at every look."""
+    cache = {"logs": mem.pop("logs", None), "scripts": mem.pop("scripts", None)}      # 2.0.0 kept them in the memory
+    if cache["logs"] is None and cache["scripts"] is None:
+        data = util.read_json(ctx.store.path(*CACHE))
+        cache = data if util.is_dict(data) else {}
+    return {"logs": cache.get("logs") if isinstance(cache.get("logs"), dict) else {},
+            "scripts": cache.get("scripts") if isinstance(cache.get("scripts"), dict) else {}}
+
+
+def _found(table: dict) -> dict:
+    return {name: {"hits": rec["hits"], "at": rec.get("at", 0)} for name, rec in table.items()
+            if isinstance(rec, dict) and rec.get("hits")}
+
+
 def run(ctx) -> None:
     cfg = ctx.cfg.get("leaks", {})
     mem = ctx.state.setdefault("x2", {}).setdefault("leaks", {})
     if getattr(ctx, "can_act", False) and ctx.now - mem.get("at", 0) >= float(cfg.get("minutes", 60)) * 60:
         mem["at"] = ctx.now
-        scan(ctx, mem)
-    rows, kinds = _summary(ctx, mem.get("logs") or {}, fresh_only=True)
+        cache = _load_cache(ctx, mem)
+        scan(ctx, cache)
+        mem["finished"] = cache.pop("finished", True)
+        mem["found_logs"], mem["found_scripts"] = _found(cache["logs"]), _found(cache["scripts"])
+        try:
+            ctx.store.write_text(json.dumps(cache, separators=(",", ":")), *CACHE)
+        except OSError:
+            pass
+    elif "logs" in mem or "scripts" in mem:             # first look after 2.0.0: move the big tables out at once
+        cache = _load_cache(ctx, mem)
+        mem["found_logs"], mem["found_scripts"] = _found(cache["logs"]), _found(cache["scripts"])
+        try:
+            ctx.store.write_text(json.dumps(cache, separators=(",", ":")), *CACHE)
+        except OSError:
+            pass
+    rows, kinds = _summary(ctx, mem.get("found_logs") or {}, fresh_only=True)
     if rows:
         n = len(rows)
         ctx.flag("leak.logs", AGENT, "critical",
@@ -158,7 +192,7 @@ def run(ctx) -> None:
                  "Found by shape only; I do not show or keep what was written (" + ", ".join(sorted(kinds)) + "). "
                  "Treat each one as known to others: have Claude stop the logging, then replace the key.\n"
                  + "\n".join(rows[:8]) + (f"\n• and {n - 8} more" if n > 8 else ""), count=n)
-    rows, kinds = _summary(ctx, mem.get("scripts") or {}, fresh_only=False)
+    rows, kinds = _summary(ctx, mem.get("found_scripts") or {}, fresh_only=False)
     if rows:
         n = len(rows)
         ctx.flag("leak.scripts", AGENT, "warning",

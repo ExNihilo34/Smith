@@ -158,6 +158,111 @@ class OtherActionsTests(EngineCase):
         self.assertEqual(api.week_words({"week": {"looks": 1793}})[0][1], "1,793")
 
 
+class ConvenienceTests(EngineCase):
+    """3.1.0: history charts, search, copy, remembered window, the icon and the smaller memory file."""
+
+    def test_history_evens_out_the_numbers_and_fills_gaps(self):
+        (self.home / "logs").mkdir()
+        rows = []
+        for hours_ago, value, score in ((150, 20, None), (100, 18, 60), (50, 18, 62), (1, 7, 80)):
+            row = {"ts": engine.util.iso(NOW - hours_ago * 3600), "metric": "open_flags", "value": value, "look_s": 2.0}
+            if score is not None:
+                row["score"] = score
+            rows.append(json.dumps(row))
+        rows.insert(1, "not json at all")
+        rows.append(json.dumps({"ts": engine.util.iso(NOW - 400 * 3600), "value": 99}))       # older than 7 days
+        (self.home / "logs" / "metrics.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+        hist = api.history(self.home, now=NOW, buckets=28)
+        self.assertEqual(hist["points"], 4)
+        self.assertEqual((hist["open"][0], hist["open"][-1]), (20, 7))
+        self.assertEqual(hist["score"][-1], 80)
+        self.assertLess(len(hist["score"]), len(hist["open"]), "old lines carry no score")
+        self.assertNotIn(99, hist["open"])
+        self.assertEqual(api.history(self.home / "nowhere", now=NOW)["points"], 0)
+
+    def test_every_look_that_writes_numbers_writes_the_score_too(self):
+        self.tick(some_flags, NOW)
+        row = json.loads((self.home / "logs" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(row["score"], self.status()["score"]["value"])
+        self.assertEqual(row["need"], 3)
+
+    def test_search_needs_every_word_and_ignores_case(self):
+        self.tick(some_flags, NOW)
+        flags = api.snapshot(self.home, NOW)["flags"]
+        self.assertEqual(len(api.search_flags(flags, "")), len(flags))
+        self.assertEqual([f["key"] for f in api.search_flags(flags, "NINES errors")], ["nines.log.errors"])
+        self.assertEqual(api.search_flags(flags, "nines zebra"), [])
+        self.assertEqual(len(api.search_flags(flags, "zip")), 2)
+
+    def test_the_copied_text_is_plain_and_redacted(self):
+        text = api.flag_text({"agent": "Zapp", "title": "T", "level": "critical", "age": "2 days", "why": "W", "do": "D",
+                              "detail": "posted to https://discord.com/api/webhooks/123456789012345678/" + "B" * 60, "where": "`x`"})
+        self.assertIn("Zapp: T", text)
+        self.assertIn("Look now (open 2 days)", text)
+        self.assertIn("What to do: D", text)
+        self.assertNotIn("B" * 60, text)
+        self.assertNotIn("`", text)
+
+    def test_the_window_place_is_remembered_and_a_broken_file_is_ignored(self):
+        self.assertEqual(api.load_prefs(self.home), {})
+        api.save_prefs(self.home, {"screen": "fleet", "window": {"w": 900, "h": 600, "x": 10, "y": 10}})
+        self.assertEqual(api.load_prefs(self.home)["screen"], "fleet")
+        (self.home / "data" / "app.json").write_text("[1, 2", encoding="utf-8")
+        self.assertEqual(api.load_prefs(self.home), {})
+
+    def test_the_icon_is_a_real_ico_with_png_pictures(self):
+        data = ui.ico_bytes((16, 32))
+        self.assertEqual(data[:6], bytes([0, 0, 1, 0, 2, 0]))
+        self.assertIn(b"\x89PNG", data)
+        rows, alpha = ui.icon_rows(32)
+        self.assertEqual(alpha[0][0], 0, "the tile's corners are see-through")
+        self.assertEqual(alpha[16][16], 255)
+        path = api.write_icon(self.home)
+        self.assertTrue(path.exists())
+        self.assertEqual(path.parent, self.home.resolve())
+
+    def test_a_shortcut_needs_the_launcher(self):
+        ok, words = api.desktop_shortcut(self.home)
+        self.assertFalse(ok)
+        self.assertIn("open_smith.bat", words)
+
+    def test_the_leak_cache_left_the_memory_file(self):
+        from smith.checks import leaks
+        from tests.test_v200 import SECRET_KEY
+        for i in range(30):
+            (self.root / "Zapp").mkdir(exist_ok=True)
+            (self.root / "Zapp" / f"s{i}.py").write_text("print(1)\n", encoding="utf-8")
+        (self.root / "Zapp" / "bad.py").write_text(f'KEY = "{SECRET_KEY}"\n', encoding="utf-8")
+        ctx = engine.Context(self.root, engine.HomeStore(self.home), self.cfg, self.state, NOW, False, False)
+        ctx.can_act = True
+        leaks.run(ctx)
+        mem = self.state["x2"]["leaks"]
+        self.assertNotIn("scripts", mem)
+        self.assertEqual(list(mem["found_scripts"]), [str(self.root / "Zapp" / "bad.py")])
+        self.assertEqual([f.key for f in ctx.findings], ["leak.scripts"])
+        cache = json.loads((self.home / "data" / "leaks_cache.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(cache["scripts"]), 31)
+        ctx2 = engine.Context(self.root, engine.HomeStore(self.home), self.cfg, self.state, NOW + 60, False, False)
+        ctx2.can_act = True
+        leaks.run(ctx2)                                   # not due again: answers from the small summary
+        self.assertEqual([f.key for f in ctx2.findings], ["leak.scripts"])
+
+    def test_the_memory_of_200_is_moved_out_at_the_first_look(self):
+        from smith.checks import leaks
+        name = str(self.root / "Zapp" / "old.py")
+        self.state["x2"] = {"leaks": {"at": NOW, "finished": True, "logs": {},
+                                      "scripts": {name: {"sig": "1:1", "hits": {"an Anthropic key": 1}},
+                                                  "clean.py": {"sig": "2:2", "hits": {}}}}}
+        ctx = engine.Context(self.root, engine.HomeStore(self.home), self.cfg, self.state, NOW + 60, False, False)
+        ctx.can_act = True
+        leaks.run(ctx)
+        mem = self.state["x2"]["leaks"]
+        self.assertNotIn("scripts", mem)
+        self.assertEqual(list(mem["found_scripts"]), [name])
+        self.assertEqual([f.key for f in ctx.findings], ["leak.scripts"], "nothing is forgotten by the move")
+        self.assertEqual(len(json.loads((self.home / "data" / "leaks_cache.json").read_text(encoding="utf-8"))["scripts"]), 2)
+
+
 class ShapeTests(unittest.TestCase):
     def test_colours_mix(self):
         self.assertEqual(ui.mix("#000000", "#ffffff", 0), "#000000")
@@ -249,6 +354,28 @@ class WindowTests(EngineCase):
         self.assertEqual(app.busy, "")
         self.assertEqual(app.output[1], "All quiet.")
         self.assertTrue(app.output[0].startswith("Look now"))
+
+    def test_search_narrows_the_list_and_copy_fills_the_clipboard(self):
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.refresh(force=True)
+        app.show("flags")
+        self.assertEqual(len(app._flag_list.winfo_children()), 3)
+        app.set_search("nines")
+        self.assertEqual(len(app._flag_list.winfo_children()), 1)
+        app.set_search("zebra")
+        self.assertEqual(len(app._flag_list.winfo_children()), 1, "one card that says nothing matches")
+        put = []                                         # the owner's real clipboard is left alone by the tests
+        app.root.clipboard_clear = lambda: put.clear()
+        app.root.clipboard_append = put.append
+        app.copy("hello from smith")
+        self.assertEqual(put, ["hello from smith"])
+
+    def test_closing_a_hidden_window_saves_nothing(self):
+        from smith.app import window
+        app = window.App(self.home, visible=False)
+        app.close()
+        self.assertFalse((self.home / "data" / "app.json").exists())
 
 
 if __name__ == "__main__":

@@ -235,6 +235,119 @@ def score_color(value: int) -> str:
     return ACCENT if value >= 90 else "#c8f07a" if value >= 70 else LEVEL["warning"] if value >= 50 else LEVEL["critical"]
 
 
+def png_bytes(rows: list, alpha: list | None = None) -> bytes:
+    """A PNG file from pixel rows of '#rrggbb' (and, if given, rows of 0..255 alpha). Standard library only."""
+    import struct
+    import zlib
+    h, w = len(rows), len(rows[0])
+    raw = bytearray()
+    for y, row in enumerate(rows):
+        raw.append(0)
+        for x, color in enumerate(row):
+            raw += bytes.fromhex(color[1:])
+            if alpha is not None:
+                raw.append(alpha[y][x])
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    head = struct.pack(">IIBBBBB", w, h, 8, 6 if alpha is not None else 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+
+
+def icon_rows(size: int) -> tuple[list, list]:
+    """Smith's mark (the green ring on a dark rounded tile) as colour rows and alpha rows."""
+    pad = size * 0.2
+    inner = max(4, int(round(size - 2 * pad)))
+    ring = ring_rows(inner, max(2.0, inner * 0.19), 0.78, ACCENT, "#24402e", BG)
+    off = (size - inner) // 2
+    r = size * 0.23
+    rows, alpha = [], []
+    for y in range(size):
+        row, arow = [], []
+        for x in range(size):
+            cx = min(max(x + 0.5, r), size - r)
+            cy = min(max(y + 0.5, r), size - r)
+            arow.append(int(255 * _clamp(r - math.hypot(x + 0.5 - cx, y + 0.5 - cy) + 0.5)))
+            inside = off <= x < off + inner and off <= y < off + inner
+            row.append(ring[y - off][x - off] if inside else BG)
+        rows.append(row)
+        alpha.append(arow)
+    return rows, alpha
+
+
+def ico_bytes(sizes=(16, 24, 32, 48, 64, 256)) -> bytes:
+    """A Windows .ico holding Smith's mark at several sizes (each stored as PNG)."""
+    import struct
+    images = [png_bytes(*icon_rows(s)) for s in sizes]
+    out = struct.pack("<HHH", 0, 1, len(images))
+    offset = 6 + 16 * len(images)
+    for s, data in zip(sizes, images):
+        out += struct.pack("<BBBBHHII", s % 256, s % 256, 0, 0, 1, 32, len(data), offset)
+        offset += len(data)
+    return out + b"".join(images)
+
+
+def draw_round(canvas, x, y, w, h, radius, fill, border, bg, tag, bg_right=None):
+    """A soft-cornered box on a canvas. bg is what lies outside it (bg_right: outside its right-hand corners)."""
+    r = max(1, min(int(radius), w // 2, h // 2))
+    canvas.create_rectangle(x + r, y, x + w - r, y + h, fill=fill, outline="", tags=tag)
+    canvas.create_rectangle(x, y + r, x + w, y + h - r, fill=fill, outline="", tags=tag)
+    for quad, cx, cy in (("nw", x, y), ("ne", x + w - r, y), ("sw", x, y + h - r), ("se", x + w - r, y + h - r)):
+        outside = bg_right if (bg_right and quad in ("ne", "se")) else bg
+        img = image(canvas, ("corner", r, fill, border, outside, quad),
+                    lambda q=quad, o=outside: corner_rows(r, fill, border, o, q))
+        canvas.create_image(cx, cy, image=img, anchor="nw", tags=tag)
+    if border != fill:
+        canvas.create_line(x + r, y, x + w - r, y, fill=border, tags=tag)
+        canvas.create_line(x + r, y + h - 1, x + w - r, y + h - 1, fill=border, tags=tag)
+        canvas.create_line(x, y + r, x, y + h - r, fill=border, tags=tag)
+        canvas.create_line(x + w - 1, y + r, x + w - 1, y + h - r, fill=border, tags=tag)
+
+
+class Bar(tk.Canvas):
+    """A smooth horizontal bar: share (0..1) of the track is filled."""
+
+    def __init__(self, master, share, color=ACCENT, bg=CARD, height=8):
+        super().__init__(master, height=px(height), bg=bg, highlightthickness=0, bd=0)
+        self.share, self.color, self.outer = max(0.0, min(1.0, share)), color, bg
+        self.bind("<Configure>", lambda e: self.paint(e.width))
+
+    def paint(self, w):
+        self.delete("all")
+        h = int(self.cget("height"))
+        if w < h * 2:
+            return
+        draw_round(self, 0, 0, w, h, h // 2, LINE, LINE, self.outer, "bar")
+        fill_w = max(h, int(w * self.share))
+        draw_round(self, 0, 0, fill_w, h, h // 2, self.color, self.color, self.outer, "bar", bg_right=LINE if fill_w < w - 1 else None)
+
+
+class Columns(tk.Canvas):
+    """A crisp little column chart: one column per value, the newest on the right."""
+
+    def __init__(self, master, values, color=ACCENT, bg=CARD, height=64, top=None):
+        super().__init__(master, height=px(height), bg=bg, highlightthickness=0, bd=0)
+        self.values, self.color, self.top = list(values), color, top
+        self.bind("<Configure>", lambda e: self.paint(e.width))
+
+    def paint(self, w):
+        self.delete("all")
+        h = int(self.cget("height"))
+        n = len(self.values)
+        if not n or w < 20:
+            return
+        top = self.top or max(max(self.values), 1)
+        gap = px(2) if w / n >= px(5) else 0
+        step = w / n
+        for i, v in enumerate(self.values):
+            x0 = int(i * step)
+            x1 = max(x0 + 1, int((i + 1) * step) - gap)
+            y = h - max(px(2), int((h - px(2)) * min(1.0, v / top)))
+            col = self.color(v) if callable(self.color) else self.color
+            self.create_rectangle(x0, y, x1, h, fill=col, outline="")
+
+
 # ---------------------------------------------------------------------------- controls
 class RoundBox(tk.Canvas):
     """A rounded, bordered box drawn on a canvas. Cards and buttons are built from it."""
@@ -257,21 +370,61 @@ class RoundBox(tk.Canvas):
 
     def paint(self):
         w, h = self._size
-        r = min(self.radius, max(1, w // 2), max(1, h // 2))
         self.delete("box")
         if w < 2 or h < 2:
             return
-        f, b = self.fill, self.border
-        self.create_rectangle(r, 0, w - r, h, fill=f, outline="", tags="box")
-        self.create_rectangle(0, r, w, h - r, fill=f, outline="", tags="box")
-        for quad, x, y in (("nw", 0, 0), ("ne", w - r, 0), ("sw", 0, h - r), ("se", w - r, h - r)):
-            img = image(self, ("corner", r, f, b, self.outer, quad), lambda q=quad: corner_rows(r, f, b, self.outer, q))
-            self.create_image(x, y, image=img, anchor="nw", tags="box")
-        self.create_line(r, 0, w - r, 0, fill=b, tags="box")
-        self.create_line(r, h - 1, w - r, h - 1, fill=b, tags="box")
-        self.create_line(0, r, 0, h - r, fill=b, tags="box")
-        self.create_line(w - 1, r, w - 1, h - r, fill=b, tags="box")
+        draw_round(self, 0, 0, w, h, self.radius, self.fill, self.border, self.outer, "box")
         self.tag_lower("box")
+
+
+class Search(RoundBox):
+    """A rounded text box with a magnifier. on_change(text) is called as the owner types."""
+
+    def __init__(self, master, text="", hint="Search", on_change=None, bg=BG, width=220):
+        super().__init__(master, fill=FIELD, border=LINE_HI, bg=bg, radius=8, width=px(width), height=px(30))
+        self.hint, self.on_change, self._hinting = hint, on_change, False
+        self.entry = tk.Entry(self, bg=FIELD, fg=TEXT, insertbackground=ACCENT, bd=0, highlightthickness=0, font=F["body"],
+                              selectbackground=ACCENT_DIM, selectforeground=STRONG)
+        x = px(30) if F.get("has_icons") else px(10)
+        if F.get("has_icons"):
+            self.create_text(px(11), px(16), text=GLYPH["search"], font=F["icon_s"], fill=MUTED, anchor="w", tags="label")
+        self.create_window(x, px(15), window=self.entry, anchor="w", width=px(width) - x - px(10))
+        if text:
+            self.entry.insert(0, text)
+        else:
+            self._show_hint()
+        self.entry.bind("<FocusIn>", self._focus_in)
+        self.entry.bind("<FocusOut>", self._focus_out)
+        self.entry.bind("<KeyRelease>", self._typed)
+        self.entry.bind("<Escape>", lambda _e: (self.entry.delete(0, "end"), self._typed()))
+
+    def paint(self):
+        super().paint()
+        self.tag_raise("label")
+
+    def value(self) -> str:
+        return "" if self._hinting else self.entry.get()
+
+    def _show_hint(self):
+        self._hinting = True
+        self.entry.insert(0, self.hint)
+        self.entry.configure(fg=FAINT)
+
+    def _focus_in(self, _event=None):
+        self.recolor(border=ACCENT)
+        if self._hinting:
+            self._hinting = False
+            self.entry.delete(0, "end")
+            self.entry.configure(fg=TEXT)
+
+    def _focus_out(self, _event=None):
+        self.recolor(border=LINE_HI)
+        if not self.entry.get():
+            self._show_hint()
+
+    def _typed(self, _event=None):
+        if self.on_change and not self._hinting:
+            self.on_change(self.entry.get())
 
 
 class Card(RoundBox):

@@ -366,9 +366,9 @@ class LeakTests(FleetCase):
     def test_old_lines_are_not_read_twice_and_a_rotated_log_clears(self):
         self.put("Zapp/logs/zapp.log", f"x {SECRET_KEY}\n")
         self.assertIsNotNone(self.find(self.look(), "leak.logs"))
-        self.assertEqual(self.state["x2"]["leaks"]["logs"][str(self.root / "Zapp/logs/zapp.log")]["hits"], {"an Anthropic key": 1})
+        self.assertEqual(self.state["x2"]["leaks"]["found_logs"][str(self.root / "Zapp/logs/zapp.log")]["hits"], {"an Anthropic key": 1})
         self.look(NOW + 2 * HOUR)
-        self.assertEqual(self.state["x2"]["leaks"]["logs"][str(self.root / "Zapp/logs/zapp.log")]["hits"], {"an Anthropic key": 1})
+        self.assertEqual(self.state["x2"]["leaks"]["found_logs"][str(self.root / "Zapp/logs/zapp.log")]["hits"], {"an Anthropic key": 1})
         self.put("Zapp/logs/zapp.log", "new\n")
         self.assertIsNone(self.find(self.look(NOW + 4 * HOUR), "leak.logs"))
 

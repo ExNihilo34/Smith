@@ -170,6 +170,135 @@ def log_tail(home, lines: int = 200) -> list[str]:
     return [util.redact(plain(r)) for r in rows[-lines:]]
 
 
+def history(home, days: float = 7, now: float | None = None, buckets: int = 56) -> dict:
+    """Smith's own numbers over the last days, from logs\\metrics.jsonl, evened out into `buckets` columns.
+
+    Returns {"open": [...], "score": [...], "look_s": [...], "points": n}. A column with no line in it repeats the one
+    before it (the numbers are states, not counts), so a sleeping PC leaves no holes. Older versions wrote no score.
+    """
+    import json
+    now = time.time() if now is None else now
+    path = HomeStore(home).path("logs", "metrics.jsonl")
+    rows = []
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - 400_000))
+            lines = fh.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = []
+    start = now - days * 86400
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        ts = util.parse_iso(row.get("ts")) if isinstance(row, dict) else None
+        if ts is None or ts < start or ts > now + 60:
+            continue
+        rows.append((ts, row))
+    out = {"open": [], "score": [], "look_s": [], "points": len(rows)}
+    if not rows:
+        return out
+    span = (now - start) / buckets
+    last = {"open": None, "score": None, "look_s": None}
+    i = 0
+    for b in range(buckets):
+        end = start + (b + 1) * span
+        slow = None
+        while i < len(rows) and rows[i][0] <= end:
+            row = rows[i][1]
+            if isinstance(row.get("value"), (int, float)):
+                last["open"] = row["value"]
+            if isinstance(row.get("score"), (int, float)):
+                last["score"] = row["score"]
+            if isinstance(row.get("look_s"), (int, float)):
+                slow = max(slow or 0.0, float(row["look_s"]))
+            i += 1
+        last["look_s"] = slow if slow is not None else 0.0
+        for key in ("open", "score", "look_s"):
+            if last[key] is not None:
+                out[key].append(last[key])
+    return out
+
+
+PREFS = ("data", "app.json")
+
+
+def load_prefs(home) -> dict:
+    data = util.read_json(HomeStore(home).path(*PREFS))
+    return data if util.is_dict(data) else {}
+
+
+def save_prefs(home, prefs: dict) -> None:
+    try:
+        HomeStore(home).write_json(prefs, *PREFS)
+    except OSError:
+        pass
+
+
+def search_flags(flags: list, words: str) -> list:
+    """Flags whose title, agent, advice or details hold every word typed (upper or lower case)."""
+    parts = [w for w in str(words or "").lower().split() if w]
+    if not parts:
+        return list(flags)
+    out = []
+    for f in flags:
+        hay = " ".join(str(f.get(k, "")) for k in ("title", "agent", "detail", "why", "do", "where", "key")).lower()
+        if all(w in hay for w in parts):
+            out.append(f)
+    return out
+
+
+def flag_text(f: dict) -> str:
+    """One flag as plain text, for the clipboard (to paste to Claude or into a note)."""
+    lines = [f"{f.get('agent', '')}: {f.get('title', '')}", f"Level: {LEVEL_WORD.get(f.get('level'), f.get('level'))}"
+             + (f" (open {f['age']})" if f.get("age") else "")]
+    if f.get("why"):
+        lines.append("Why it matters: " + f["why"])
+    if f.get("do"):
+        lines.append("What to do: " + f["do"])
+    if f.get("detail"):
+        lines.append("What Smith saw:\n" + f["detail"])
+    if f.get("where"):
+        lines.append("Seen in: " + plain(f["where"]))
+    return util.redact("\n".join(lines))
+
+
+def write_icon(home) -> Path:
+    """Smith's icon file in the Smith folder (made once; used by the desktop shortcut)."""
+    from smith.app import ui
+    store = HomeStore(home)
+    path = store.path("smith.ico")
+    if not path.exists():
+        store.write_bytes(ui.ico_bytes(), "smith.ico")
+    return path
+
+
+def desktop_shortcut(home) -> tuple[bool, str]:
+    """Put 'Smith' on the owner's desktop: a shortcut to open_smith.bat with Smith's icon. Only on the owner's click."""
+    store = HomeStore(home)
+    target = store.path("open_smith.bat")
+    if not target.exists():
+        return False, "open_smith.bat is not in the Smith folder, so there is nothing to point a shortcut at."
+    icon = write_icon(home)
+    script = ("$d=[Environment]::GetFolderPath('Desktop'); $s=(New-Object -ComObject WScript.Shell).CreateShortcut("
+              "(Join-Path $d 'Smith.lnk')); $s.TargetPath=$env:SMITH_TARGET; $s.WorkingDirectory=$env:SMITH_HOME; "
+              "$s.IconLocation=$env:SMITH_ICON; $s.WindowStyle=7; $s.Description='Smith, your security agent'; $s.Save(); "
+              "Write-Output (Join-Path $d 'Smith.lnk')")
+    exe = Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    env = dict(os.environ, SMITH_TARGET=str(target), SMITH_HOME=str(store.home), SMITH_ICON=str(icon))
+    try:
+        done = subprocess.run([str(exe), "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
+                              timeout=30, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL, env=env)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"The shortcut could not be made: {type(exc).__name__}"
+    if done.returncode != 0:
+        return False, "The shortcut could not be made. Windows said no."
+    _log(store, "Owner put a Smith shortcut on the desktop")
+    return True, "Smith is on your desktop now. Double-click it to open this app."
+
+
 def week_words(snap: dict) -> list[tuple[str, str]]:
     wk = snap.get("week") or {}
     return [("Looks this week", f"{int(wk.get('looks') or 0):,}"), ("Flags opened", str(int(wk.get("opened") or 0))),

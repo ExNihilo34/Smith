@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.0.0
+                                Version 3.1.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -470,6 +470,11 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
     risky ones ask "are you sure" first.
   * About: the user guide, the Smith folder and the log folder.
   * Keys: Ctrl+1 to Ctrl+6 switch screens, F5 reads the newest look.
+  * 3.1.0: the search box on Flags finds flags by any words (Esc clears
+    it). "Copy" on an open flag puts it on the clipboard as plain text, to
+    paste to Claude. Activity shows the last 7 days as small charts. The
+    app remembers its size, place and last screen. About has "Put Smith on
+    the desktop": a shortcut with Smith's own icon.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES

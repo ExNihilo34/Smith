@@ -46,10 +46,22 @@ def already_open() -> bool:
         return False
 
 
+def own_taskbar_button() -> None:
+    """Give Smith its own button and icon on the taskbar instead of sharing Python's."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Smith.SecurityAgent.Desktop")
+        except Exception:
+            pass
+
+
 class App:
     def __init__(self, home, start: str = "overview", visible: bool = True):
         self.home = Path(home)
         ui.dpi_aware()
+        own_taskbar_button()
+        self.prefs = api.load_prefs(self.home)
         self.root = tk.Tk()
         if not visible:
             self.root.withdraw()
@@ -61,6 +73,7 @@ class App:
         w, h = min(w, sw - px(80)), min(h, sh - px(120))
         self.root.geometry(f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - px(20))}")
         self.root.minsize(px(860), px(560))
+        self._restore_place(sw, sh)
         try:
             self.root.iconphoto(True, ui.app_icon(self.root, 64), ui.app_icon(self.root, 32))
         except tk.TclError:
@@ -68,8 +81,12 @@ class App:
         ui.dark_window(self.root)
 
         self.snap = api.snapshot(self.home)
-        self.screen = start if start in {s[0] for s in SCREENS} else "overview"
+        names = {s[0] for s in SCREENS}
+        self.screen = start if start in names and start != "overview" else \
+            self.prefs.get("screen") if self.prefs.get("screen") in names else "overview"
         self.flag_filter = "open"
+        self.search = ""
+        self.visible = visible
         self.expanded: set = set()
         self.output = ("", "Nothing has been run yet. Choose an action above and its words appear here.")
         self.busy = ""
@@ -83,8 +100,34 @@ class App:
         self.root.bind("<F5>", lambda _e: self.refresh(force=True))
         for i, (name, _t, _g) in enumerate(SCREENS, 1):
             self.root.bind(f"<Control-Key-{i}>", lambda _e, n=name: self.show(n))
+        self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(1500, self._poll)
         self.root.after(150, self._drain)
+
+    def _restore_place(self, sw, sh):
+        """Open where and as large as the owner left it, if that still fits on the screen."""
+        place = self.prefs.get("window")
+        try:
+            w, h, x, y = (int(place[k]) for k in ("w", "h", "x", "y"))
+        except (TypeError, KeyError, ValueError):
+            return
+        if w >= px(860) and h >= px(560) and -8 <= x <= sw - 200 and -8 <= y <= sh - 120 and w <= sw + 16 and h <= sh + 16:
+            self.root.geometry(f"{w}x{h}+{x}+{y}")
+        if self.prefs.get("zoomed"):
+            try:
+                self.root.state("zoomed")
+            except tk.TclError:
+                pass
+
+    def close(self):
+        if self.visible:
+            zoomed = self.root.state() == "zoomed"
+            prefs = dict(self.prefs, screen=self.screen, zoomed=zoomed)
+            if not zoomed and self.root.state() == "normal":
+                prefs["window"] = {"w": self.root.winfo_width(), "h": self.root.winfo_height(),
+                                   "x": self.root.winfo_x(), "y": self.root.winfo_y()}
+            api.save_prefs(self.home, prefs)
+        self.root.destroy()
 
     # ------------------------------------------------------------------ frame: sidebar, header, content, toast
     def _build_frame(self):
@@ -337,13 +380,33 @@ class App:
             n = len(api.filter_flags(s["flags"], key))
             ui.Button(bar, f"{text}  {n}", lambda k=key: self.set_filter(k), "primary" if key == self.flag_filter else "ghost",
                       bg=ui.BG, small=True).pack(side="left", padx=(0, px(8)))
-        rows = api.filter_flags(s["flags"], self.flag_filter)
-        if not rows:
+        box = ui.Search(bar, self.search, "Search flags", self.set_search)
+        box.pack(side="right")
+        self._flag_list = tk.Frame(body, bg=ui.BG)
+        self._flag_list.pack(fill="x")
+        self._fill_flags()
+
+    def _fill_flags(self):
+        body = self._flag_list
+        for child in body.winfo_children():
+            child.destroy()
+        rows = api.search_flags(api.filter_flags(self.snap["flags"], self.flag_filter), self.search)
+        if not rows and self.search:
+            self._empty(body, "No flag matches", f"Nothing under this heading holds \u201c{self.search}\u201d. "
+                        "Try fewer words or another heading.", "search")
+        elif not rows:
             what = {"open": "No open flags", "accepted": "Nothing accepted"}.get(self.flag_filter, "Nothing here")
             self._empty(body, what, "Flags appear here as soon as Smith opens them." if self.flag_filter != "accepted"
                         else "Flags you accept are kept here, so you can take that back at any time.")
         for f in rows:
             self._flag_card(body, f)
+
+    def set_search(self, text):
+        text = text.strip()
+        if text != self.search:
+            self.search = text
+            self._fill_flags()
+            self.scroll.top()
 
     def _flag_card(self, body, f):
         col = ui.LEVEL[f["level"]] if not f["accepted"] else ui.LEVEL["off"]
@@ -388,6 +451,13 @@ class App:
             ui.Button(row, "I know, stop reminding me", lambda k=f["key"]: self.accept(k), "primary", "ok", small=True).pack(side="left")
             ui.Button(row, "Quiet for 30 days", lambda k=f["key"]: self.accept(k, 30), "ghost", "clock", small=True).pack(side="left", padx=px(8))
             ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True).pack(side="left")
+        ui.Button(row, "Copy", lambda flag=f: self.copy(api.flag_text(flag), "The flag is on the clipboard, ready to paste."),
+                  "quiet", "copy", small=True).pack(side="right")
+
+    def copy(self, text, said="Copied."):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        self.toast(said, "ok")
 
     def set_filter(self, key):
         self.flag_filter = key
@@ -452,6 +522,24 @@ class App:
         self._subtitle.configure(text="What Smith has been doing: this week's numbers, its checks and its own log.")
         week = api.week_words(s)
         self._tiles(body, [(name, value, ui.STRONG) for name, value in week[:4]])
+        hist = api.history(self.home)
+        if hist["points"] >= 2:
+            self._section(body, "Last 7 days", "oldest on the left, now on the right")
+            grid = tk.Frame(body, bg=ui.BG)
+            grid.pack(fill="x")
+            charts = [("Open flags of every kind", hist["open"], ui.LEVEL["info"], None, lambda v: f"{int(v)} now"),
+                      ("Slowest look", hist["look_s"], ui.ACCENT, None, lambda v: f"{v:.1f} s now")]
+            if len(hist["score"]) >= 2:
+                charts.insert(0, ("Security score", hist["score"], ui.score_color, 100, lambda v: f"{int(v)} now"))
+            for i, (name, values, color, top, words) in enumerate(charts):
+                grid.columnconfigure(i, weight=1, uniform="charts")
+                card = ui.Card(grid, pad=14)
+                card.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else px(5), 0 if i == len(charts) - 1 else px(5)))
+                head = tk.Frame(card.body, bg=ui.CARD)
+                head.pack(fill="x", pady=(0, px(10)))
+                ui.label(head, name, "small", ui.MUTED).pack(side="left")
+                ui.label(head, words(values[-1]) if values else "", "small", ui.TEXT).pack(side="right")
+                ui.Columns(card.body, values, color, top=top).pack(fill="x")
         self._section(body, "Checks", "average time per look")
         if s["checks"]:
             card = self._card(body, pad=16)
@@ -462,10 +550,8 @@ class App:
                 ui.label(row, c["name"], "body", ui.TEXT, width=11).pack(side="left")
                 ui.label(row, (f"{c['fails']} failed  " if c["fails"] else "") + f"{c['avg_s'] * 1000:,.0f} ms", "small",
                          ui.LEVEL["warning"] if c["fails"] else ui.MUTED, width=16, anchor="e").pack(side="right")
-                bar = tk.Canvas(row, height=px(8), bg=ui.CARD, highlightthickness=0)
-                bar.pack(side="left", fill="x", expand=True, padx=px(10))
-                share = max(0.012, c["avg_s"] / longest)
-                bar.bind("<Configure>", lambda e, b=bar, sh=share, bad=bool(c["fails"]): self._bar(b, e.width, sh, bad))
+                ui.Bar(row, max(0.012, c["avg_s"] / longest), ui.LEVEL["warning"] if c["fails"] else ui.ACCENT).pack(
+                    side="left", fill="x", expand=True, padx=px(10))
         else:
             self._empty(body, "No numbers yet", "Check timings appear after Smith's first finished look.", "clock")
         self._section(body, "Smith's log", "newest at the bottom")
@@ -484,13 +570,6 @@ class App:
             text.insert("end", line + "\n", tag)
         text.configure(state="disabled")
         text.see("end")
-
-    def _bar(self, canvas, width, share, bad):
-        canvas.delete("all")
-        h = px(8)
-        canvas.create_line(h // 2, h // 2, max(h, width - h // 2), h // 2, fill=ui.LINE, width=h, capstyle="round")
-        canvas.create_line(h // 2, h // 2, max(h // 2 + 1, int((width - h) * share) + h // 2), h // 2,
-                           fill=ui.LEVEL["warning"] if bad else ui.ACCENT, width=h, capstyle="round")
 
     # ------------------------------------------------------------------ controls
     def _screen_controls(self, body):
@@ -619,6 +698,7 @@ class App:
         ui.Button(row, "User guide", lambda: self.open_path(code / "USER_GUIDE.txt"), "primary", "doc").pack(side="left")
         ui.Button(row, "Smith folder", lambda: self.open_path(self.home), "ghost", "folder").pack(side="left", padx=px(8))
         ui.Button(row, "Log folder", lambda: self.open_path(self.home / "logs"), "ghost", "folder").pack(side="left")
+        ui.Button(row, "Put Smith on the desktop", self.shortcut, "ghost", "home").pack(side="left", padx=px(8))
         self._section(body, "Details")
         card = self._card(body)
         for name, value in (("Version running the looks", s["version"]), ("Smith folder", s["home"]),
@@ -631,11 +711,15 @@ class App:
         self._section(body, "Keyboard")
         card = self._card(body)
         for keys, what in (("Ctrl + 1 to 6", "Switch between the screens"), ("F5", "Read Smith's newest look again"),
-                           ("Mouse wheel", "Scroll")):
+                           ("Esc in the search box", "Clear the search"), ("Mouse wheel", "Scroll")):
             row = tk.Frame(card.body, bg=ui.CARD)
             row.pack(fill="x", pady=px(3))
             ui.label(row, keys, "bold", ui.TEXT, width=26).pack(side="left")
             ui.label(row, what, "body", ui.MUTED).pack(side="left")
+
+    def shortcut(self):
+        ok, words = api.desktop_shortcut(self.home)
+        self.toast(words, "ok" if ok else "warning")
 
     def open_path(self, path):
         try:

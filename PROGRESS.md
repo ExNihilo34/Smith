@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.0.0** (run 1). Installed on this PC: see "Installed" below.
+**3.1.0** (run 2). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -53,12 +53,21 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - `tools/app_shot.py` takes a PNG of every screen for checking the look.
 - Tests: 20 new in `tests/test_app.py` (api, shapes, the real window built hidden).
 
+### Run 2: v3.1.0 (everyday convenience, lighter engine)
+- App: remembers size, place and last screen; search box and Copy on Flags; 7-day charts and smooth bars on Activity;
+  "Put Smith on the desktop" (shortcut with Smith's own generated icon); own taskbar button.
+- Engine: the leak scanner's per-script table (1.2 MB) left `state.json` for `data\leaks_cache.json`, written only
+  when a scan runs (hourly). `state.json` is rewritten every 2 minutes, so this is 15 times less writing.
+- Found by a test: a damaged status.json with a list where a table belongs crashed the snapshot. Fixed.
+- Tests: 12 more (history, search, copy, prefs, icon, cache move, old-memory migration, window search).
+
 ## Test results
 
 | Version | Tests | Result |
 |---|---|---|
 | 2.0.0 | 493 | OK |
-| 3.0.0 | see below | |
+| 3.0.0 | 513 | OK (installer run) |
+| 3.1.0 | 525 | see Installed |
 
 ## Installed
 
@@ -71,6 +80,5 @@ Auditor (secrets and safety), Librarian (versions and backups).
 ## Next ideas
 
 - Look: smoother bars, a trend line for the score, softer hover and press feedback, a tray icon.
-- Ease: search in flags, copy details, desktop shortcut, remember window size and last screen.
-- Speed: state.json is 1.2 MB every 2 minutes; find what fills it.
+- Ease: act on several flags at once, keyboard through the flag list, a tray icon with the score.
 - Checks: who can read the live key files (file permissions).
