@@ -1050,6 +1050,44 @@ class WindowTests(EngineCase):
         self.assertFalse((self.home / "PAUSED").exists())
         self.assertFalse((self.home / "config.toml").exists(), "the switches were only flipped on the throwaway copy")
 
+    def test_a_long_list_can_be_shown_whole_and_copied_whole(self):
+        def flags(c):
+            for i in range(11):
+                c.flag(f"security.zip_keys.{i:02d}", "Smith", "warning", "A zip holds 1 key file", "d", f"C:\\Old\\z{i:02d}.zip")
+            c.flag("leak.log", "Smith", "warning", "A log holds a key", "Nothing listed.")
+        self.tick(flags, NOW)
+        by_key = {f["key"]: f for f in api.snapshot(self.home, NOW)["flags"]}
+        group, single = by_key["security.zip_keys"], by_key["leak.log"]
+        self.assertEqual(len(group["items"]), 11)
+        self.assertEqual(single["items"], [])
+        self.assertIn("and 3 more", group["detail"], "what Discord got stays short")
+        whole = api.full_detail(group)
+        self.assertNotIn("more", whole.split("z00.zip", 1)[1])
+        self.assertEqual(whole.count("\u2022"), 11)
+        self.assertIn("C:\\Old\\z10.zip", whole)
+        self.assertNotIn("`", whole)
+        self.assertEqual(api.full_detail(single), single["detail"])
+        self.assertIn("z10.zip", api.flag_text(group), "copy gives the whole list")
+        self.assertIn("C:\\Old\\z10.zip", api.flag_paths(group, limit=50))
+
+        app, window = self.build()
+        app.expanded = {"security.zip_keys"}
+        app.show("flags")
+        import tkinter as tk
+
+        def words(widget=None):
+            out = []
+            for child in (widget or app.scroll.body).winfo_children():
+                if isinstance(child, tk.Label):
+                    out.append(str(child.cget("text")))
+                out += words(child)
+            return out
+        self.assertFalse(any("z10.zip" in t for t in words()))
+        app.toggle_full("security.zip_keys")
+        self.assertTrue(any("z10.zip" in t for t in words()))
+        app.toggle_full("security.zip_keys")
+        self.assertFalse(any("z10.zip" in t for t in words()))
+
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window
         app = window.App(self.home, visible=False)

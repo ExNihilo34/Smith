@@ -56,6 +56,7 @@ def snapshot(home, now: float | None = None) -> dict:
         f.setdefault("why", tip.get("why", ""))
         if not f.get("do"):
             f["do"] = tip.get("do", "")
+        f["items"] = [plain(p) for p in _list(f.get("items")) if isinstance(p, str)]
         f["since_ts"] = util.parse_iso(f.get("since")) or now
         f["age"] = util.age_words(now - f["since_ts"])
         f["age_short"] = age_short(now - f["since_ts"])
@@ -456,6 +457,22 @@ def search_flags(flags: list, words: str) -> list:
     return out
 
 
+def full_detail(f: dict) -> str:
+    """What Smith saw, with the whole list where Discord only got the first few ("and 11 more")."""
+    detail, items = str(f.get("detail") or ""), _list(f.get("items"))
+    if not items:
+        return detail
+    out, placed = [], False
+    for line in detail.splitlines():
+        if line.lstrip().startswith("\u2022"):
+            if not placed:
+                out += [f"\u2022 {plain(p)}" for p in items]
+                placed = True
+            continue
+        out.append(line)
+    return "\n".join(out) if placed else detail
+
+
 def flag_text(f: dict) -> str:
     """One flag as plain text, for the clipboard (to paste to Claude or into a note)."""
     lines = [f"{f.get('agent', '')}: {f.get('title', '')}", f"Level: {LEVEL_WORD.get(f.get('level'), f.get('level'))}"
@@ -465,7 +482,7 @@ def flag_text(f: dict) -> str:
     if f.get("do"):
         lines.append("What to do: " + f["do"])
     if f.get("detail"):
-        lines.append("What Smith saw:\n" + f["detail"])
+        lines.append("What Smith saw:\n" + full_detail(f))
     if f.get("where"):
         lines.append("Seen in: " + plain(f["where"]))
     return util.redact("\n".join(lines))
@@ -487,7 +504,7 @@ PATH_RE = re.compile(r"[A-Za-z]:\\[^\n\r\t<>|*?\"`]+")
 def flag_paths(flag: dict, limit: int = 12) -> list[str]:
     """The file and folder paths a flag names (in what Smith saw), in order, without repeats."""
     found: list[str] = []
-    text = str(flag.get("detail") or "") + "\n" + str(flag.get("where") or "").replace("`", "\n").replace(", ", "\n")
+    text = full_detail(flag) + "\n" + str(flag.get("where") or "").replace("`", "\n").replace(", ", "\n")
     for line in text.splitlines():
         for match in PATH_RE.finditer(line):
             path = match.group(0).strip().rstrip(".,;:)")

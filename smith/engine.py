@@ -51,6 +51,7 @@ class Finding:
     confirm: int = 1          # looks in a row needed before a flag is believed
     stale: bool = False       # a "has not written lately" finding (ignored just after the PC wakes)
     count: int = 1            # (2.0.0) how many things this one flag stands for (a group)
+    items: tuple = ()         # (3.24.0) every place a group stands for; Discord gets the first few, the app all
 
 
 class Context:
@@ -345,6 +346,7 @@ def decide(ctx: Context) -> list[dict]:
             rec["missing"] = 0
             was_accepted, old_count = bool(rec.get("accepted")), int(rec.get("count") or 1)
             rec.update(title=f.title, detail=f.detail, where=f.where, agent=f.agent, stale=f.stale, count=count)
+            _keep_items(rec, f)
             worse = LEVELS[f.level] < LEVELS[rec["level"]]
             rec["level"] = f.level if worse else rec["level"]
             rec["accepted"] = ok
@@ -380,6 +382,7 @@ def decide(ctx: Context) -> list[dict]:
         open_flags[key] = {"first_seen": now, "last_seen": now, "posted": now, "missing": 0, "level": f.level,
                            "title": f.title, "detail": f.detail, "where": f.where, "agent": f.agent, "stale": f.stale,
                            "count": count, "accepted": ok, "repeats": 0}
+        _keep_items(open_flags[key], f)
         telemetry.kind_count(state, key, "opened")
         telemetry.day_count(state, now, "opened")
         if not ok:
@@ -562,12 +565,23 @@ def _agent_status(info: dict) -> dict:
     return out
 
 
+def _keep_items(rec: dict, f) -> None:
+    """Remember the full list behind a group (or forget it when the flag no longer has one)."""
+    items = [str(p) for p in (getattr(f, "items", None) or ())]
+    if items:
+        rec["items"] = items
+    else:
+        rec.pop("items", None)
+
+
 def _flag_status(key: str, r: dict, accepted: dict) -> dict:
     tip = triage.advice.for_key(key)
     out = {"key": key, "agent": r["agent"], "level": r["level"], "title": r["title"], "since": util.iso(r["first_seen"]),
            "count": int(r.get("count") or 1), "accepted": bool(r.get("accepted")),
            "detail": util.clip_lines(util.redact(r.get("detail", "")), 1200), "where": r.get("where", ""),
            "do": tip.get("do", ""), "why": tip.get("why", ""), "minutes": tip.get("minutes")}
+    if r.get("items"):
+        out["items"] = [util.redact(str(p)) for p in r["items"]]
     acc = accepted.get(key) if r.get("accepted") else None
     if isinstance(acc, dict):
         out["accepted_at"] = util.iso(acc.get("at", 0))

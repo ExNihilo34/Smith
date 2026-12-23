@@ -116,6 +116,16 @@ class GroupingTests(EngineCase):
         self.assertEqual(flag["title"], "3 agents install add-ons without a fixed version")
         self.assertIn("Zapp\\requirements.txt", flag["detail"])
 
+    def test_3240_a_big_group_remembers_every_place_and_a_small_one_needs_no_list(self):
+        self.tick(zips(12), NOW)
+        flag = next(f for f in self.status()["flags"] if f["key"] == "security.zip_keys")
+        self.assertEqual(len(flag["items"]), 12)
+        self.assertIn("and 4 more", flag["detail"])
+        self.tick(zips(3), NOW + 120)
+        flag = next(f for f in self.status()["flags"] if f["key"] == "security.zip_keys")
+        self.assertNotIn("items", flag, "three fit in the short list already")
+        self.assertNotIn("items", self.state_now()["open"]["security.zip_keys"])
+
     def test_taking_over_from_1x_is_silent(self):
         self.tick(lambda c: None, NOW)
         state = self.state_now()

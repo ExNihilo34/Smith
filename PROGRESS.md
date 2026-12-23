@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.23.0** (run 24). Installed on this PC: see "Installed" below.
+**3.24.0** (run 25). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -228,6 +228,14 @@ Auditor (secrets and safety), Librarian (versions and backups).
   file were as before afterwards.
 - Tests: 1 more (the whole drive on a made-up home, and that everything is put back).
 
+### Run 25: v3.24.0 (the whole list)
+- Found by reading the real Flags screen: "19 zips hold key files" listed eight and ended in "and 11 more".
+  The advice is "delete the copies yourself", but eleven of them were never named anywhere.
+- A group now remembers every place it stands for (`Finding.items`, up to 200). Discord still gets the short
+  list. The app has "Show all 19" under the list, and Copy and Show in folder use the whole list.
+- Small: the thin line at the bottom (time to the next look) has a hint.
+- Tests: 2 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -262,6 +270,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.21.0 | 594 | see Installed |
 | 3.22.0 | 595 | see Installed |
 | 3.23.0 | 596 | see Installed |
+| 3.24.0 | 598 | see Installed |
 
 ## Installed
 

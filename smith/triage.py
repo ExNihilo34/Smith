@@ -17,6 +17,7 @@ from smith import advice
 
 LEVELS = {"critical": 0, "warning": 1, "info": 2}
 SHOW_MAX = 8
+ITEMS_MAX = 200                    # the app can show every place behind a group, up to this many
 
 # ---------------------------------------------------------------------------- grouping
 # prefix of the per-item keys -> the one key they are told under.
@@ -96,7 +97,8 @@ def group_findings(findings: list, make) -> list:
         out.append(make(key=key, agent=members[0].agent, level=level,
                         title=rule["one"] if n == 1 else rule["many"].format(n=n), detail=detail,
                         where=places[0] if n == 1 and places else "", kind="flag",
-                        confirm=max(m.confirm for m in members), stale=False, count=n))
+                        confirm=max(m.confirm for m in members), stale=False, count=n,
+                        items=tuple(places[:ITEMS_MAX]) if len(places) > SHOW_MAX else ()))
     return out
 
 

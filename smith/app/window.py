@@ -100,6 +100,7 @@ class App:
         self._cards: dict = {}
         self.visible = visible
         self.expanded: set = set()
+        self.full: set = set()                 # flags whose whole list is shown, not just the first few
         self.output = ("", "Nothing has been run yet. Choose an action above and its words appear here.")
         self.busy = ""
         self.jobs: queue.Queue = queue.Queue()
@@ -194,6 +195,7 @@ class App:
         self._toast = tk.Frame(main, bg=ui.BG)          # floats over the bottom edge only while it has something to say
         self._toast_pill = None
         self._beat = tk.Canvas(main, bg=ui.BG, height=px(2), highlightthickness=0, bd=0)
+        ui.tip(self._beat, "This line fills until Smith's next look is due (every 2 minutes).")
         self._beat.pack(side="bottom", fill="x", padx=px(30), pady=(px(6), px(14)))
         self.scroll = ui.Scroll(main)
         self.scroll.pack(fill="both", expand=True, padx=(px(30), px(12)), pady=(px(10), 0))
@@ -696,10 +698,16 @@ class App:
             ui.label(card.body, f["do"] + mins, "body", ui.TEXT, wrap=True).pack(fill="x")
         if f.get("detail") or f.get("where"):
             ui.label(card.body, "WHAT SMITH SAW", "cap", ui.MUTED).pack(anchor="w", pady=(px(12), px(4)))
-            text = (f.get("detail") or "") + (("\nSeen in: " + api.plain(f["where"])) if f.get("where") else "")
+            whole = f["key"] in self.full
+            text = (api.full_detail(f) if whole else f.get("detail") or "") + (
+                ("\nSeen in: " + api.plain(f["where"])) if f.get("where") else "")
             box = ui.Card(card.body, fill=ui.FIELD, border=ui.LINE, bg=ui.CARD, radius=8, pad=10)
             box.pack(fill="x")
             ui.label(box.body, text.strip(), "mono", "#a9c4ad", wrap=True).pack(fill="x")
+            if f.get("items"):                 # Discord got the first few; here is the rest
+                ui.Button(card.body, "Show only the first few" if whole else f"Show all {len(f['items'])}",
+                          lambda k=f["key"]: self.toggle_full(k), "quiet", "up" if whole else "down", small=True
+                          ).pack(anchor="w", pady=(px(6), 0))
         row = ui.Flow(card.body, bg=ui.CARD, row_gap=8)
         row.pack(fill="x", pady=(px(14), px(2)))
         if f["accepted"]:
@@ -736,6 +744,10 @@ class App:
 
     def toggle(self, key):
         self.expanded.symmetric_difference_update({key})
+        self._render(keep_scroll=True)
+
+    def toggle_full(self, key):
+        self.full.symmetric_difference_update({key})
         self._render(keep_scroll=True)
 
     def open_flag(self, key):
