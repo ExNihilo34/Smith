@@ -83,8 +83,10 @@ class Context:
         return self._schedule
 
     # ---- reporting -------------------------------------------------------
-    def flag(self, key, agent, level, title, detail="", where="", confirm=1, stale=False, count=1) -> None:
-        self.findings.append(Finding(key, agent, level, title, detail, str(where), "flag", confirm, stale, count))
+    def flag(self, key, agent, level, title, detail="", where="", confirm=1, stale=False, count=1, items=()) -> None:
+        """items: every place the flag stands for, when detail only names the first few (the app shows them all)."""
+        self.findings.append(Finding(key, agent, level, title, detail, str(where), "flag", confirm, stale, count,
+                                     tuple(str(i) for i in items)[:triage.ITEMS_MAX]))
 
     def event(self, key, agent, level, title, detail="", where="") -> None:
         self.findings.append(Finding(key, agent, level, title, detail, str(where), "event"))

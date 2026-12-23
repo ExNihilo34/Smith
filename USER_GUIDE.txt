@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.24.0
+                                Version 3.25.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -499,6 +499,27 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
     in plain words.
   * 3.13.0: Overview shows "Where the points went": each flag that lowers
     the score and how many points come back when it is fixed or accepted.
+  * 3.14.0: a click in the app (accept, approve) made while Smith is in
+    the middle of a look can no longer be lost. Both now take turns.
+  * 3.15.0: Fleet shows how many open flags each agent has; click the
+    number to see them. Activity names the checks in plain words.
+  * 3.16.0: if the app itself ever stumbles, it tells you in a small
+    message and writes the details to logs\app_error.log instead of
+    failing silently.
+  * 3.17.0: rest the mouse on a bar of a chart to read its value and time.
+  * 3.18.0: a flag Smith could put right itself has a "Let Smith fix
+    this" button. It asks first, and every fix can be undone on Controls.
+  * 3.19.0: Windows tasks that do nothing at all (placeholders) no longer
+    raise a warning; Smith mentions them once and moves on.
+  * 3.20.0: a small mark next to the score says whether it went up or
+    down since yesterday.
+  * 3.21.0: "X installs add-ons without a fixed version" used to be one
+    line per agent. It is one line for all of them now.
+  * 3.22.0: rest the mouse on a small mark (the score ring, Watch-only,
+    the green +points, the state at the bottom left) and a hint explains it.
+  * 3.24.0: when a flag stands for many files and the list ends in "and
+    11 more", press "Show all" under the list to see every one. Copy takes
+    the whole list as well.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES

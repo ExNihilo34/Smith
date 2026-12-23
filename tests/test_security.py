@@ -52,6 +52,19 @@ class StrayKeyTests(SecurityCase):
         self.put("Claudia/.env.example", "X=")
         self.put("Zapp/.venv/Lib/site/.env", "add-on test file")
 
+    def test_3250_many_strays_carry_the_whole_list_for_the_app(self):
+        self.assertEqual(self.find(self.run_look(), "security.stray_keys").items, (), "one copy needs no extra list")
+        for i in range(10):
+            self.put(f"_to_delete/Old_v1.{i}.0/.env", "KEY=1")
+        f = self.find(self.run_look(), "security.stray_keys")
+        self.assertIn("and 3 more", f.detail)
+        self.assertEqual(len(f.items), 11)
+        self.assertTrue(all("_to_delete" in i for i in f.items))
+        from smith import api
+        whole = api.full_detail({"detail": f.detail, "items": list(f.items)})
+        self.assertEqual(whole.count("\u2022"), 11)
+        self.assertIn("Watch-only is on", whole.splitlines()[-1], "the closing words stay after the list")
+
     def test_watch_only_is_the_default_and_changes_nothing(self):
         before = self.snapshot_outside_home()
         ctx = self.run_look()

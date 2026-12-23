@@ -58,3 +58,5 @@
 - v3.23.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.23.0: a built-in way to prove the app works. A new checking tool opens the real app and uses every feature step by step (all screens, search, accept and take back, pause and resume, Look now and more), then puts back what it changed. Nothing changes in daily use; updates are simply checked more thoroughly from now on.
 
 - v3.24.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.24.0: no more 'and 11 more'. When a flag stands for many files (such as 19 zips that hold key files), the app now has a 'Show all 19' button under the list, and Copy takes the whole list too. Before, the files after the eighth were never named, so you could not act on them. Discord messages stay short.
+
+- v3.25.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.25.0: 'Show all' now also works for the stray key copies and for keys found in logs or scripts, the other lists that used to stop after eight. The user guide has a plain line for every version since 3.14.0.

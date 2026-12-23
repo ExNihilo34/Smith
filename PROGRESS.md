@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.24.0** (run 25). Installed on this PC: see "Installed" below.
+**3.25.0** (run 26). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -236,6 +236,13 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Small: the thin line at the bottom (time to the next look) has a hint.
 - Tests: 2 more.
 
+### Run 26: v3.25.0 (the whole list, everywhere it was cut short)
+- 3.24.0 covered the grouped flags only. The flag on the real PC that started it ("11 stray copies of key
+  files") is not a group: it builds its own short list. It and the two "keys leaked into files" flags now hand
+  over the whole list too (`ctx.flag(..., items=...)`).
+- USER_GUIDE.txt caught up: one plain line for each version from 3.14.0 to 3.24.0.
+- Tests: 1 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -271,6 +278,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.22.0 | 595 | see Installed |
 | 3.23.0 | 596 | see Installed |
 | 3.24.0 | 598 | see Installed |
+| 3.25.0 | 599 | see Installed |
 
 ## Installed
 

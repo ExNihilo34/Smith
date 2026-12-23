@@ -191,7 +191,8 @@ def run(ctx) -> None:
                  "A key was written into a log file" if n == 1 else f"Keys were written into {n} log files",
                  "Found by shape only; I do not show or keep what was written (" + ", ".join(sorted(kinds)) + "). "
                  "Treat each one as known to others: have Claude stop the logging, then replace the key.\n"
-                 + "\n".join(rows[:8]) + (f"\n• and {n - 8} more" if n > 8 else ""), count=n)
+                 + "\n".join(rows[:8]) + (f"\n• and {n - 8} more" if n > 8 else ""), count=n,
+                 items=[r.removeprefix("• ") for r in rows] if n > 8 else ())
     rows, kinds = _summary(ctx, mem.get("found_scripts") or {}, fresh_only=False)
     if rows:
         n = len(rows)
@@ -199,4 +200,5 @@ def run(ctx) -> None:
                  "A key is typed straight into a script" if n == 1 else f"Keys are typed straight into {n} scripts",
                  "Found by shape only (" + ", ".join(sorted(kinds)) + "). A key inside a script travels with every "
                  "copy and backup of it. Have Claude move it into the agent's .env file.\n"
-                 + "\n".join(rows[:8]) + (f"\n• and {n - 8} more" if n > 8 else ""), count=n)
+                 + "\n".join(rows[:8]) + (f"\n• and {n - 8} more" if n > 8 else ""), count=n,
+                 items=[r.removeprefix("• ") for r in rows] if n > 8 else ())

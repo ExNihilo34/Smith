@@ -210,7 +210,8 @@ def scan(ctx) -> None:
             title=(f"1 stray copy of a key file in a folder marked to delete" if len(stray) == 1
                    else f"{len(stray)} stray copies of key files in folders marked to delete"),
             detail=("Each one is a spare copy of live keys. Copies like these are what gets swept into a backup, "
-                    "a cloud sync or an upload by mistake. The live key files are not affected.\n" + _list(shown))))
+                    "a cloud sync or an upload by mistake. The live key files are not affected.\n" + _list(shown)),
+            items=shown if len(shown) > SHOW_MAX else ()))
 
     # 2. the Robinhood token and copies of it
     for t in tokens:
@@ -409,7 +410,7 @@ def _emit(ctx, item: dict, note_watch: bool) -> None:
     detail = item.get("detail", "")
     if item.get("fix") and note_watch:
         detail = (detail + "\n" if detail else "") + WATCH_ONLY_NOTE
-    ctx.flag(item["key"], AGENT, item["level"], item["title"], detail, item.get("where", ""))
+    ctx.flag(item["key"], AGENT, item["level"], item["title"], detail, item.get("where", ""), items=item.get("items", ()))
 
 
 def _try_fix(ctx, item: dict, startup_known: set) -> bool:
