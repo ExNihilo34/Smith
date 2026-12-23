@@ -82,3 +82,5 @@
 - v3.34.1 | 2026-12-23 | claude-overnight-rebuild | Smith 3.34.1: a correction to 3.34.0. The small line in the 'Open flags' box now counts exactly the flags the number beside it counts. It appears once that count has changed during the week.
 
 - v3.35.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.35.0: a busy PC is not a Meowth fault. When the PC is very busy, Meowth's link to Discord gets slow and its log says so many times. Smith used to post 'Meowth is logging a lot of warnings'. Now it leaves one calm note for the morning summary that explains it.
+
+- v3.36.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.36.0: text size. Controls has a new row with Normal, Large and Larger. The whole window grows with it, not only the letters, and Smith remembers your choice.

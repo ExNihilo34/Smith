@@ -77,13 +77,14 @@ class App:
             except tk.TclError:
                 pass
         self.root.title(TITLE)
-        ui.init(self.root)
+        self.again = False                     # True when the window closed only to reopen (a new text size)
+        ui.init(self.root, api.text_size(self.prefs))
         self.root.configure(bg=ui.BG)
         w, h = px(1120), px(740)
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
         w, h = min(w, sw - px(80)), min(h, sh - px(120))
         self.root.geometry(f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - px(20))}")
-        self.root.minsize(px(860), px(560))
+        self.root.minsize(min(px(860), sw - px(40)), min(px(560), sh - px(80)))
         self._restore_place(sw, sh)
         try:
             self.root.iconphoto(True, ui.app_icon(self.root, 64), ui.app_icon(self.root, 32))
@@ -147,6 +148,17 @@ class App:
             except tk.TclError:
                 pass
 
+    def set_text_size(self, zoom: float):
+        """Remember the size and reopen the window in it (every measure in the window depends on it)."""
+        if zoom == api.text_size(self.prefs) or self.busy:
+            return
+        self.prefs = dict(self.prefs, zoom=zoom)
+        self.prefs.pop("window", None)         # the old window measure belongs to the old size
+        api.save_prefs(self.home, dict(self.prefs, screen=self.screen))
+        self.again = True
+        self.visible = False                   # close() must not write the old measure back
+        self.close()
+
     def close(self):
         if self.visible:
             zoomed = self.root.state() == "zoomed"
@@ -159,6 +171,9 @@ class App:
 
     def destroy(self):
         """Take the window down without leaving timers behind (they would fire into nothing and complain)."""
+        if getattr(self, "_gone", False):
+            return                              # taken down already (a text-size change, then a close)
+        self._gone = True
         try:
             for ident in self.root.tk.splitlist(self.root.tk.call("after", "info")):
                 self.root.after_cancel(ident)
@@ -1020,6 +1035,17 @@ class App:
                                                                        "One short test line is posted to your Discord channel.", "Send")),
                "ghost", "send")
 
+        now = api.text_size(self.prefs)
+        card = self._card(body, pady=4)
+        side = tk.Frame(card.body, bg=ui.CARD)
+        side.pack(side="right", padx=(px(16), 0))
+        for name, zoom in reversed(api.TEXT_SIZES):
+            ui.Button(side, name, lambda z=zoom: self.set_text_size(z), "primary" if zoom == now else "ghost"
+                      ).pack(side="right", padx=(px(6), 0))
+        ui.label(card.body, "Text size", "h3", ui.STRONG).pack(anchor="w")
+        ui.label(card.body, "Makes everything in this window larger. The window closes and comes straight back in the new size.",
+                 "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(3), 0))
+
         self._fixes_section(body)
         self._section(body, "Result", self.output[0])
         card = self._card(body, fill=ui.FIELD, pad=12)
@@ -1305,7 +1331,12 @@ def main(home, start: str = "overview") -> int:
     if already_open():
         return 0
     try:
-        App(home, start, fade=True).run()
+        while True:
+            app = App(home, start, fade=True)
+            app.run()
+            if not app.again:
+                break
+            start = app.screen
     except Exception:
         # Started without a console (pythonw), so a problem would be invisible: keep it and say where it is.
         import traceback

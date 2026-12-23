@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.35.0** (run 36). Installed on this PC: see "Installed" below.
+**3.36.0** (run 37). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -352,6 +352,17 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
   replay; that was noted as open). Smith 3.27.0 kept watching; nothing was half-installed. The replay now names
   the two intended differences exactly (`as_111_said_it` in `tests/test_schedule_smith.py`); the 1.1.1 golden
   file is untouched.
+- Tests: 1 more.
+
+### Run 37: v3.36.0 (text size)
+- Ease of use. Controls has a new row, "Text size": Normal, Large, Larger. Everything in the window grows with
+  it (letters, spacing, buttons, the score ring), not only the letters. The window closes and comes straight
+  back in the new size, on the screen it left. The choice is kept in `data\app.json`.
+- How: every measure in the app already went through one scale (`ui.px`, made for sharp screens), so the text
+  size multiplies that scale and the font sizes (`ui.init(root, zoom)`); nothing else had to know.
+- Checked on pictures of the real app at "Larger" (Overview, Flags with a flag open, Fleet, Controls): nothing
+  cut off or overlapping. `tools/app_drive.py` has a step for it (on its throwaway copy).
+- The smallest window size now never exceeds the screen. `App.destroy()` may be called twice.
 - Tests: 1 more.
 
 ## Cleanup log

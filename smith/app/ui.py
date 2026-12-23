@@ -60,13 +60,15 @@ def dpi_aware() -> None:
         pass
 
 
-def init(root: tk.Misc) -> None:
+def init(root: tk.Misc, zoom: float = 1.0) -> None:
+    """zoom (3.36.0) is the owner's text size: 1.0 is normal; everything, not only the letters, grows with it."""
     global S
     _IMG.clear()                    # images belong to one window; a new window starts clean
+    zoom = max(1.0, min(1.5, float(zoom)))
     try:
-        S = max(1.0, min(3.0, root.winfo_fpixels("1i") / 96.0))
+        S = max(1.0, min(3.0, root.winfo_fpixels("1i") / 96.0)) * zoom
     except tk.TclError:
-        S = 1.0
+        S = zoom
     have = set(tkfont.families(root))
 
     def pick(*names):
@@ -83,8 +85,10 @@ def init(root: tk.Misc) -> None:
         "body": (text, 10), "small": (text, 9), "tiny": (text, 8), "bold": (semi, 10), "h1": (semi, 20), "h2": (semi, 13),
         "h3": (semi, 11), "cap": (semi, 8), "num": (num, 40), "stat": (num, 20), "mono": (mono, 9), "brand": (num, 15),
         "icon": (icon, 12), "icon_s": (icon, 10), "icon_l": (icon, 16), "nav": (text, 10), "nav_on": (semi, 10),
-        "has_icons": icon != "TkDefaultFont",
     })
+    for name, (family, size) in list(F.items()):
+        F[name] = (family, max(size, int(round(size * zoom))))
+    F["has_icons"] = icon != "TkDefaultFont"
 
 
 def dark_window(win: tk.Misc) -> None:

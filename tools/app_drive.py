@@ -271,6 +271,23 @@ class Drive:
                 return words[:110] if not ok and words else False
             self.step("undo refuses a fix that does not exist (on a throwaway copy)", undo)
 
+            def text_size():
+                small = window.App(copy, visible=False)
+                was = ui.S
+                small.set_text_size(1.3)
+                if not small.again or api.text_size(api.load_prefs(copy)) != 1.3:
+                    return False
+                large = window.App(copy, visible=False)
+                try:
+                    grew = ui.S / was
+                    for name, _title, _glyph in window.SCREENS:
+                        large.show(name)
+                        large.root.update_idletasks()
+                finally:
+                    large.destroy()
+                return f"reopened {grew:.2f} times as large, every screen built" if abs(grew - 1.3) < 0.01 else False
+            self.step("text size: Larger is remembered and the window comes back in it (on a throwaway copy)", text_size)
+
 
 def drive(home, show: bool = False, jobs: tuple = ("check", "doctor"), say=print) -> list[tuple[str, bool, str]]:
     run = Drive(home, say)

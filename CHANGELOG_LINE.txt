@@ -1,1 +1,1 @@
-claude-overnight-rebuild | Smith 3.35.0: a busy PC is not a Meowth fault. When the PC is very busy, Meowth's link to Discord gets slow and its log says so many times. Smith used to post 'Meowth is logging a lot of warnings'. Now it leaves one calm note for the morning summary that explains it.
+claude-overnight-rebuild | Smith 3.36.0: text size. Controls has a new row with Normal, Large and Larger. The whole window grows with it, not only the letters, and Smith remembers your choice.

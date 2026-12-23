@@ -1032,6 +1032,42 @@ class WindowTests(EngineCase):
         self.assertEqual(app.busy, "")
         self.assertIn("could not be run", app.output[1])
 
+    def test_3360_text_size_is_remembered_and_every_screen_builds_in_it(self):
+        from smith.app import window
+        self.assertEqual(api.text_size({}), 1.0)
+        self.assertEqual(api.text_size({"zoom": 1.3}), 1.3)
+        for bad in (7, "1.3", None, True, 1.01):
+            self.assertEqual(api.text_size({"zoom": bad}), 1.0, bad)
+        self.tick(some_flags, time.time())
+        app = window.App(self.home, visible=False)
+        normal_s, normal_body = ui.S, ui.F["body"][1]
+        app.show("controls")
+
+        def walk(widget):
+            yield widget
+            for child in widget.winfo_children():
+                yield from walk(child)
+        names = [w.text for w in walk(app.root) if isinstance(w, ui.Button) and w.text in ("Normal", "Large", "Larger")]
+        self.assertEqual(names, ["Larger", "Large", "Normal"], "placed from the right edge, so Normal ends up on the left")
+        app.set_text_size(1.0)
+        self.assertFalse(app.again, "the size it already has: nothing happens")
+        app.set_text_size(1.3)
+        self.assertTrue(app.again)
+        self.assertEqual(api.load_prefs(self.home)["zoom"], 1.3)
+        self.assertEqual(api.load_prefs(self.home)["screen"], "controls", "it comes back on the screen it left")
+
+        big, _w = self.build()
+        self.assertAlmostEqual(ui.S, normal_s * 1.3)
+        self.assertEqual(ui.F["body"][1], round(normal_body * 1.3))
+        self.assertTrue(ui.F["has_icons"] in (True, False))
+        for name, _title, _glyph in window.SCREENS:
+            big.show(name)
+            big.root.update_idletasks()
+        big.set_text_size(1.0)
+        self.assertEqual(api.load_prefs(self.home)["zoom"], 1.0)
+        back, _w = self.build()
+        self.assertAlmostEqual(ui.S, normal_s)
+
     def test_3340_the_open_flags_tile_draws_its_week_as_a_small_line(self):
         self.assertIsNone(api.trend([], "open flags"))
         self.assertIsNone(api.trend([4, 4, 4], "open flags"), "a flat line says nothing the number does not")

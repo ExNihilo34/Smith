@@ -455,6 +455,13 @@ def history_when(hist: dict, length: int, index: int) -> str:
 
 
 PREFS = ("data", "app.json")
+TEXT_SIZES = (("Normal", 1.0), ("Large", 1.15), ("Larger", 1.3))      # 3.36.0: the owner's text size in the app
+
+
+def text_size(prefs: dict) -> float:
+    """The saved text size, or normal when the file says anything else."""
+    value = prefs.get("zoom") if util.is_dict(prefs) else None
+    return value if any(value == z for _name, z in TEXT_SIZES) and not isinstance(value, bool) else 1.0
 
 
 def load_prefs(home) -> dict:
