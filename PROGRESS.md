@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.5.0** (run 6). Installed on this PC: see "Installed" below.
+**3.6.0** (run 7). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -89,6 +89,13 @@ Auditor (secrets and safety), Librarian (versions and backups).
   fixes. Controls now has "What Smith fixed" with Undo (asks first; same code as `undo`).
 - Tests: 5 more.
 
+### Run 7: v3.6.0 (live awareness, split bar)
+- Checked first: start-up takes 0.9 s and a screen change 0.1 to 0.17 s, the logs are already trimmed and read from
+  the tail, so no speed work was needed. Spent the run on what was missing instead.
+- New flag while the app is open: note + taskbar blink (FlashWindowEx, only when not in front).
+- Overview: stacked bar of the four kinds with a clickable legend.
+- Tests: 4 more.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -96,14 +103,17 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 2.0.0 | 493 | OK |
 | 3.0.0 | 513 | 4 errors, 1 failure at the installer gate (missing data files; see run 3). Not installed. |
 | 3.1.0 | 525 | not run in full (same cause) |
-| 3.2.0 | 530 | see Installed |
+| 3.2.0 | 529 | OK (installer run, 666 s) |
 | 3.3.0 | 536 | see Installed |
 | 3.4.0 | 540 | see Installed |
 | 3.5.0 | 545 | see Installed |
+| 3.6.0 | 549 | see Installed |
 
 ## Installed
 
-(filled in as installs happen)
+- 3.0.0: stopped by the installer's self-test gate at 01:34 (missing data files). Nothing changed.
+- 3.2.0: installed 01:47, reported in at 01:47:16. Backup `C:\AI Agent\backups\Smith\Smith_v2.0.0_before_3.2.0_2026-12-23_0147.zip`.
+  `data\state.json` went from 1,261 KB to 109 KB at the first look.
 
 ## Open problems
 

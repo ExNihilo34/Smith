@@ -228,12 +228,23 @@ class App:
         old, new = self.snap["score"].get("value"), snap["score"].get("value")
         if changed and old != new and self.snap["ok"]:
             self._ring_from = int(old or 0)
+        arrived = api.arrived(self.snap, snap) if changed else []
         self.snap = snap
         self.fresh = api.new_since(snap["flags"], self.prefs.get("seen_ts"))
+        if arrived:
+            self.announce(arrived)
         if changed or force:
             self._render(keep_scroll=True)
         else:
             self._chrome()
+
+    def announce(self, arrived: list):
+        """A flag opened while the app was open: say so, and flash the taskbar button if the window is not in front."""
+        worst = arrived[0]
+        more = f" (and {len(arrived) - 1} more)" if len(arrived) > 1 else ""
+        self.toast(f"New: {worst['title']}{more}", worst["level"])
+        if self.visible and self.root.focus_displayof() is None:
+            ui.flash_taskbar(self.root)
 
     def _poll(self):
         try:
@@ -387,6 +398,8 @@ class App:
             ui.Chip(chips, text, col).pack(side="left", padx=(0, px(8)))
         if self.fresh:
             ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT).pack(side="left")
+        if s["ok"] and s["flags"]:
+            self._split(words)
 
         tk.Frame(body, bg=ui.BG, height=px(2)).pack()
         self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG, "flag"),
@@ -430,6 +443,31 @@ class App:
                 ui.label(cell, STATE_WORD.get(agent["state"], agent["state"]), "small", ui.MUTED).pack(side="left")
         elif s["paused"]:
             self._empty(body, "Paused", "Smith is not watching the fleet while it is paused.", "pause")
+
+    def _split(self, parent):
+        """How the open flags split up by how serious they are: one bar, and a legend you can click."""
+        s = self.snap
+        live = [f for f in s["flags"] if not f["accepted"]]
+        parts = [("critical", "look now", sum(1 for f in live if f["level"] == "critical"), ui.LEVEL["critical"]),
+                 ("warning", "worth a look", sum(1 for f in live if f["level"] == "warning"), ui.LEVEL["warning"]),
+                 ("info", "for your information", s["open_info"], ui.LEVEL["info"]),
+                 ("accepted", "accepted", s["accepted_flags"], ui.FAINT)]
+        ui.Stack(parent, [(n, color) for _k, _w, n, color in parts], height=6).pack(fill="x", pady=(px(16), px(7)))
+        legend = tk.Frame(parent, bg=ui.CARD)
+        legend.pack(anchor="w")
+        for key, word, n, color in parts:
+            item = tk.Frame(legend, bg=ui.CARD, cursor="hand2")
+            item.pack(side="left", padx=(0, px(16)))
+            dot = ui.dot(item, color if n else ui.LINE_HI, 7)
+            dot.pack(side="left")
+            text = ui.label(item, f"{n} {word}", "small", ui.MUTED if n else ui.FAINT, cursor="hand2")
+            text.pack(side="left", padx=(px(6), 0))
+            for wdg in (item, dot, text):
+                wdg.bind("<Button-1>", lambda _e, k=key: self.open_filter(k))
+
+    def open_filter(self, key):
+        self.flag_filter = key
+        self.show("flags")
 
     def _animate_ring(self, ring, pic, num, start, end, color, size, step=0, steps=9):
         """Sweep the score ring from where it was to where it is (about two thirds of a second)."""

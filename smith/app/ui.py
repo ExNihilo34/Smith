@@ -242,6 +242,26 @@ def ring_image(master, size, thick, frac, fg, track=LINE, bg=CARD, glow=0.0):
                  lambda: ring_rows(size, thick, frac, fg, track, bg, glow))
 
 
+def flash_taskbar(root, times: int = 4) -> bool:
+    """Blink the window's taskbar button a few times (Windows only). Never steals the keyboard."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class FLASHWINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.UINT), ("hwnd", wintypes.HWND), ("dwFlags", wintypes.DWORD),
+                        ("uCount", wintypes.UINT), ("dwTimeout", wintypes.DWORD)]
+
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
+        info = FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, 0x00000002 | 0x0000000C, times, 0)   # tray button, until in front
+        ctypes.windll.user32.FlashWindowEx(ctypes.byref(info))
+        return True
+    except Exception:
+        return False
+
+
 def ease_out(t: float) -> float:
     """0..1 to 0..1, fast first and gently to rest."""
     t = _clamp(t)
@@ -360,6 +380,39 @@ class Bar(tk.Canvas):
         draw_round(self, 0, 0, w, h, h // 2, LINE, LINE, self.outer, "bar")
         fill_w = max(h, int(w * self.share))
         draw_round(self, 0, 0, fill_w, h, h // 2, self.color, self.color, self.outer, "bar", bg_right=LINE if fill_w < w - 1 else None)
+
+
+class Stack(tk.Canvas):
+    """One bar cut into rounded pieces, one per (value, color): how a total splits up."""
+
+    def __init__(self, master, parts, bg=CARD, height=8):
+        super().__init__(master, height=px(height), bg=bg, highlightthickness=0, bd=0)
+        self.parts, self.outer = [(float(v), c) for v, c in parts if v and v > 0], bg
+        self.bind("<Configure>", lambda e: self.paint(e.width))
+
+    def widths(self, w: int) -> list[int]:
+        """The width of each piece: its share of w, but never thinner than the bar is high."""
+        h, gap = int(self.cget("height")), px(3)
+        room = w - gap * (len(self.parts) - 1)
+        total = sum(v for v, _c in self.parts)
+        if not self.parts or room < h * len(self.parts):
+            return []
+        out = [max(h, int(room * v / total)) for v, _c in self.parts]
+        while sum(out) > room:                           # the thin ones were widened: take it from the widest
+            out[out.index(max(out))] -= 1
+        out[out.index(max(out))] += room - sum(out)
+        return out
+
+    def paint(self, w):
+        self.delete("all")
+        h, x = int(self.cget("height")), 0
+        if not self.parts:
+            if w >= h * 2:
+                draw_round(self, 0, 0, w, h, h // 2, LINE, LINE, self.outer, "bar")
+            return
+        for (_v, color), width in zip(self.parts, self.widths(w)):
+            draw_round(self, x, 0, width, h, h // 2, color, color, self.outer, "bar")
+            x += width + px(3)
 
 
 class Columns(tk.Canvas):

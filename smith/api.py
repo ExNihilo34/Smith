@@ -338,6 +338,17 @@ def reveal(path: str, run=None) -> tuple[bool, str]:
                   else "Opened in File Explorer.")
 
 
+def arrived(before: dict, after: dict) -> list[dict]:
+    """Flags that are open in `after` but were not in `before` (both snapshots), most serious first.
+
+    For-your-information and accepted flags never count, and nothing counts until a first look was read."""
+    if not before.get("ok") or not after.get("ok"):
+        return []
+    known = {f["key"] for f in before.get("flags", [])}
+    fresh = [f for f in after.get("flags", []) if f["key"] not in known and not f["accepted"] and f["level"] != "info"]
+    return sorted(fresh, key=lambda f: 0 if f["level"] == "critical" else 1)
+
+
 def new_since(flags: list, seen_ts) -> set:
     """Keys of the flags (not the for-your-information ones) that opened after the owner last had the app open."""
     seen = util.num(seen_ts)

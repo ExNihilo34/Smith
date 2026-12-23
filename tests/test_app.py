@@ -228,6 +228,16 @@ class ConvenienceTests(EngineCase):
             raise OSError("no explorer")
         self.assertFalse(api.reveal(str(file), broken)[0])
 
+    def test_arrived_needs_a_first_look_and_skips_quiet_kinds(self):
+        self.assertEqual(api.arrived({"ok": False, "flags": []}, {"ok": True, "flags": [{"key": "a", "accepted": False, "level": "critical"}]}), [])
+        before = {"ok": True, "flags": [{"key": "a", "accepted": False, "level": "warning"}]}
+        after = {"ok": True, "flags": [{"key": "a", "accepted": False, "level": "warning"},
+                                       {"key": "w", "accepted": False, "level": "warning"},
+                                       {"key": "c", "accepted": False, "level": "critical"},
+                                       {"key": "i", "accepted": False, "level": "info"},
+                                       {"key": "x", "accepted": True, "level": "critical"}]}
+        self.assertEqual([f["key"] for f in api.arrived(before, after)], ["c", "w"])
+
     def test_new_means_opened_after_the_last_visit(self):
         flags = [{"key": "a", "since_ts": NOW - 50, "accepted": False}, {"key": "b", "since_ts": NOW - 500, "accepted": False},
                  {"key": "c", "since_ts": NOW - 10, "accepted": True}]
@@ -388,6 +398,24 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(glow[32][2][1:3], "00", "no light on the unlit half")
         self.assertNotEqual(glow[32][61], "#000000", "light next to the lit half")
         self.assertEqual(ui.ring_rows(64, 6, 0, "#00ff00", "#222222", "#000000", glow=0.3)[32][61], "#000000")
+
+    def test_the_split_bar_fills_its_width_and_keeps_thin_pieces_visible(self):
+        import tkinter as tk
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            ui.init(root)
+            bar = ui.Stack(root, [(1, "#ff0000"), (0, "#00ff00"), (200, "#0000ff"), (3, "#888888")], height=6)
+            h = int(bar.cget("height"))
+            widths = bar.widths(400)
+            self.assertEqual(len(widths), 3, "a part of zero is left out")
+            self.assertEqual(sum(widths) + 2 * ui.px(3), 400)
+            self.assertGreaterEqual(min(widths), h)
+            self.assertEqual(bar.widths(h), [], "too narrow to draw")
+            bar.paint(400)
+            ui.Stack(root, []).paint(200)
+        finally:
+            root.destroy()
 
     def test_easing_starts_fast_and_ends_at_rest(self):
         self.assertEqual((ui.ease_out(0), ui.ease_out(1), ui.ease_out(5)), (0, 1, 1))
@@ -578,6 +606,32 @@ class WindowTests(EngineCase):
         self.assertIn("Undo", [b.text for b in buttons])
         app.undo_fix({"id": "F0001", "title": "x"})        # the hidden test window answers "no" to the question
         self.assertFalse((self.root / "Zapp" / "_to_delete" / "old" / ".env").exists())
+
+    def test_a_flag_that_opens_while_the_app_is_open_is_announced(self):
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.refresh(force=True)
+        self.assertEqual(app.said, "", "nothing is announced for what was already there")
+
+        def more(c):
+            some_flags(c)
+            c.flag("zapp.down", "Zapp", "critical", "Zapp is **not running**", "d")
+            c.flag("meowth.log.errors", "Meowth", "warning", "Meowth logged errors", "d")
+            c.flag("security.note", "Smith", "info", "A note", "d")
+        self.tick(more, time.time())
+        app.refresh()
+        self.assertEqual(app.said, "New: Zapp is not running (and 1 more)")
+        app.said = ""
+        app.refresh()
+        self.assertEqual(app.said, "", "only once")
+
+    def test_the_split_bar_leads_to_the_right_filter(self):
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.refresh(force=True)
+        app.show("overview")
+        app.open_filter("info")
+        self.assertEqual((app.screen, app.flag_filter), ("flags", "info"))
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window
