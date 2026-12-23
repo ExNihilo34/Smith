@@ -414,6 +414,14 @@ class App:
         card.pack(fill="x", pady=(0, px(pady * 2)))
         return card
 
+    def history(self, keep_s: float = 120.0) -> dict:
+        """Smith's numbers of the last 7 days. Read from the log at most every two minutes, not on every redraw."""
+        at, hist = getattr(self, "_hist", (0.0, None))
+        if hist is None or time.time() - at > keep_s:
+            hist = api.history(self.home)
+            self._hist = (time.time(), hist)
+        return hist
+
     def _tiles(self, parent, items):
         grid = tk.Frame(parent, bg=ui.BG)
         grid.pack(fill="x")
@@ -425,7 +433,10 @@ class App:
             top = tk.Frame(card.body, bg=ui.CARD)
             top.pack(fill="x")
             ui.label(top, str(value), "stat", color).pack(side="left")
-            if len(item) > 3:
+            if len(item) > 4 and item[4]:              # a small trend line takes the mark's place
+                values, hint = item[4]
+                ui.tip(ui.Spark(top, values, ui.ACCENT if color == ui.STRONG else color), hint).pack(side="right", pady=(px(4), 0))
+            elif len(item) > 3:
                 ui.glyph(top, item[3], ui.FAINT if color == ui.STRONG else color, "icon").pack(side="right", anchor="n", pady=(px(4), 0))
             ui.label(card.body, name, "small", ui.MUTED).pack(anchor="w", pady=(px(2), 0))
 
@@ -488,7 +499,7 @@ class App:
             self._split(words)
 
         tk.Frame(body, bg=ui.BG, height=px(2)).pack()
-        self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG, "flag"),
+        self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG, "flag", api.trend(self.history()["open"], "open flags")),
                            ("Need you now", s["open_critical"], ui.LEVEL["critical"] if s["open_critical"] else ui.STRONG, "warn"),
                            ("Accepted by you", s["accepted_flags"], ui.STRONG, "ok"),
                            ("Messages today", s["messages_today"], ui.STRONG, "send")])
@@ -888,7 +899,7 @@ class App:
         self._subtitle.configure(text="What Smith has been doing: this week's numbers, its checks and its own log.")
         week = api.week_words(s)
         self._tiles(body, [(name, value, ui.STRONG) for name, value in week[:4]])
-        hist = api.history(self.home)
+        hist = self.history()
         if hist["points"] >= 2:
             self._section(body, "Last 7 days", "oldest on the left, now on the right")
             grid = tk.Frame(body, bg=ui.BG)

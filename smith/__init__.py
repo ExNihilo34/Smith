@@ -19,4 +19,4 @@ smith.agent_schedule, an identical copy of Claudia's): it stays quiet while an a
 speaks up when an agent should be on and is not.
 """
 
-__version__ = "3.33.0"
+__version__ = "3.34.0"

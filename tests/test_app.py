@@ -6,7 +6,8 @@ import os
 import time
 import unittest
 
-from smith import api, engine
+from smith import api, engine, util
+from smith.store import HomeStore
 from smith.app import ui
 from tests.helpers import NOW
 from tests.test_v200 import EngineCase
@@ -1030,6 +1031,40 @@ class WindowTests(EngineCase):
             api.run_job = original
         self.assertEqual(app.busy, "")
         self.assertIn("could not be run", app.output[1])
+
+    def test_3340_the_open_flags_tile_draws_its_week_as_a_small_line(self):
+        self.assertIsNone(api.trend([], "open flags"))
+        self.assertIsNone(api.trend([4, 4, 4], "open flags"), "a flat line says nothing the number does not")
+        values, words = api.trend([24, 24, 9, 7], "open flags")
+        self.assertEqual(words, "The last 7 days: down from 24 to 7 open flags. The dot is now.")
+        self.assertIn("up from 3 to 5 open flags, with 9 at the most", api.trend([3, 9, 5], "open flags")[1])
+        self.assertIn("back at 5 open flags, with 8 at the most", api.trend([5, 8, 5], "open flags")[1])
+        pts = ui.spark_points([0, 10, 5], 100, 40, 4)
+        self.assertEqual(pts, [4.0, 36.0, 50.0, 4.0, 96.0, 20.0], "oldest left, newest right, highest on top")
+        self.assertEqual(ui.spark_points([7], 100, 40, 4), [])
+
+        app, window = self.build()
+
+        def sparks(widget):
+            found = [widget] if isinstance(widget, ui.Spark) else []
+            for child in widget.winfo_children():
+                found += sparks(child)
+            return found
+        self.assertEqual(sparks(app.root), [], "no history yet: the tile keeps its plain mark")
+        store = HomeStore(self.home)
+        now = time.time()
+        for hours, n in ((30, 9), (20, 9), (10, 4), (1, 2)):
+            store.append_jsonl({"ts": util.iso(now - hours * 3600), "metric": "open_flags", "value": n, "look_s": 1.0},
+                               "logs", "metrics.jsonl")
+        app._hist = (0.0, None)
+        app.show("activity")
+        app.show("overview")
+        found = sparks(app.root)
+        self.assertEqual(len(found), 1)
+        self.assertGreaterEqual(len(found[0].points), 4)
+        self.assertEqual(len(found[0].find_all()), 2, "one line and one dot")
+        first = app.history()
+        self.assertIs(app.history(), first, "the log is not read again on every redraw")
 
     def test_a_chart_lights_the_column_under_the_mouse_and_reports_it(self):
         app, _window = self.build()

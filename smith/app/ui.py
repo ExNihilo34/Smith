@@ -502,6 +502,35 @@ class Stack(tk.Canvas):
             x += width + px(3)
 
 
+def spark_points(values, width: int, height: int, pad: int) -> list[float]:
+    """Canvas coordinates of a small trend line: oldest on the left, newest on the right, the highest value at the
+    top. A line that never moves runs through the middle."""
+    values = [float(v) for v in values]
+    if len(values) < 2:
+        return []
+    low, high = min(values), max(values)
+    out = []
+    for i, v in enumerate(values):
+        x = pad + (width - 2 * pad) * i / (len(values) - 1)
+        y = height / 2 if high == low else pad + (height - 2 * pad) * (1 - (v - low) / (high - low))
+        out += [round(x, 1), round(y, 1)]
+    return out
+
+
+class Spark(tk.Canvas):
+    """A trend at a glance: one thin line with a dot on 'now'. 3.34.0."""
+
+    def __init__(self, master, values, color=ACCENT, bg=CARD, width=92, height=30):
+        super().__init__(master, width=px(width), height=px(height), bg=bg, highlightthickness=0, bd=0)
+        w, h, pad = px(width), px(height), px(4)
+        self.points = spark_points(values, w, h, pad)
+        if self.points:
+            self.create_line(*self.points, fill=mix(bg, color, 0.62), width=max(1, px(2)), joinstyle="round", capstyle="round")
+            x, y = self.points[-2:]
+            r = px(3)
+            self.create_oval(x - r, y - r, x + r, y + r, fill=color, outline=bg, width=max(1, px(1)))
+
+
 class Columns(tk.Canvas):
     """A crisp little column chart: one column per value, the newest on the right."""
 

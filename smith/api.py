@@ -422,6 +422,21 @@ def score_change(home, value: int, now: float | None = None, hours: float = 24) 
     return {"delta": delta, "words": f"{'up' if delta > 0 else 'down'} {abs(delta)} {since}"}
 
 
+def trend(values, what: str, days: int = 7):
+    """(values, words) for a small trend line, or None when there is nothing to draw: under two numbers, or a
+    line that never moved (a flat line next to a number says nothing the number does not)."""
+    values = [float(v) for v in values or ()]
+    if len(values) < 2 or min(values) == max(values):
+        return None
+    first, last, top = int(values[0]), int(values[-1]), int(max(values))
+    moved = "up from" if last > first else "down from" if last < first else "back at"
+    words = (f"The last {days} days: {moved} {first} to {last} {what}" if last != first else
+             f"The last {days} days: {moved} {last} {what}")
+    if top > max(first, last):
+        words += f", with {top} at the most"
+    return values, words + ". The dot is now."
+
+
 def history_when(hist: dict, length: int, index: int) -> str:
     """When column `index` of a history line with `length` columns ends, in words: 'now', 'today 3 PM', 'Tue 3 PM'.
 

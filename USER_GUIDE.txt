@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.33.0
+                                Version 3.34.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -534,6 +534,9 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
   * 3.33.0: on Sundays the morning summary in Discord has one more line
     that looks back: how the security score moved over the week and how
     many flags opened and cleared.
+  * 3.34.0: the "Open flags" box on Overview draws the last 7 days as a
+    small line, with a dot on now. Rest the mouse on it to read it in
+    words.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES
