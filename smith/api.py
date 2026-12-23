@@ -9,6 +9,7 @@ run the same commands the .bat files run, as a hidden child program, and hand ba
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -288,6 +289,62 @@ def write_icon(home) -> Path:
     if not path.exists():
         store.write_bytes(ui.ico_bytes(), "smith.ico")
     return path
+
+
+PATH_RE = re.compile(r"[A-Za-z]:\\[^\n\r\t<>|*?\"`]+")
+
+
+def flag_paths(flag: dict, limit: int = 12) -> list[str]:
+    """The file and folder paths a flag names (in what Smith saw), in order, without repeats."""
+    found: list[str] = []
+    text = str(flag.get("detail") or "") + "\n" + str(flag.get("where") or "").replace("`", "\n").replace(", ", "\n")
+    for line in text.splitlines():
+        for match in PATH_RE.finditer(line):
+            path = match.group(0).strip().rstrip(".,;:)")
+            if " (" in path:
+                path = path.split(" (", 1)[0]
+            if path and path not in found:
+                found.append(path)
+    return found[:limit]
+
+
+def reveal_target(path: str) -> tuple[str, str] | None:
+    """What to show for a path: ("select", file) if it exists, else ("open", the nearest folder that does)."""
+    p = Path(path)
+    try:
+        if p.is_file():
+            return "select", str(p)
+        for folder in (p, *p.parents):
+            if folder.is_dir():
+                return "open", str(folder)
+    except OSError:
+        return None
+    return None
+
+
+def reveal(path: str, run=None) -> tuple[bool, str]:
+    """Show a path in File Explorer. Only ever opens Explorer on a folder; never starts the file itself."""
+    target = reveal_target(path)
+    if target is None:
+        return False, "That place is not there any more."
+    kind, where = target
+    args = ["explorer.exe", "/select," + where] if kind == "select" else ["explorer.exe", where]
+    try:
+        (run or subprocess.Popen)(args)
+    except OSError as exc:
+        return False, f"Windows could not open File Explorer: {exc}"
+    gone = kind == "open" and Path(where) != Path(path)
+    return True, ("That file is gone; opened the nearest folder that is still there." if gone
+                  else "Opened in File Explorer.")
+
+
+def new_since(flags: list, seen_ts) -> set:
+    """Keys of the flags (not the for-your-information ones) that opened after the owner last had the app open."""
+    seen = util.num(seen_ts)
+    if not seen:
+        return set()
+    return {f["key"] for f in flags if not f.get("accepted") and f.get("level") != "info"
+            and (util.num(f.get("since_ts")) or 0) > seen}
 
 
 def desktop_shortcut(home) -> tuple[bool, str]:

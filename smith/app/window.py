@@ -81,6 +81,7 @@ class App:
         ui.dark_window(self.root)
 
         self.snap = api.snapshot(self.home)
+        self.fresh = api.new_since(self.snap["flags"], self.prefs.get("seen_ts"))
         names = {s[0] for s in SCREENS}
         self.screen = start if start in names and start != "overview" else \
             self.prefs.get("screen") if self.prefs.get("screen") in names else "overview"
@@ -132,7 +133,7 @@ class App:
     def close(self):
         if self.visible:
             zoomed = self.root.state() == "zoomed"
-            prefs = dict(self.prefs, screen=self.screen, zoomed=zoomed)
+            prefs = dict(self.prefs, screen=self.screen, zoomed=zoomed, seen_ts=time.time())
             if not zoomed and self.root.state() == "normal":
                 prefs["window"] = {"w": self.root.winfo_width(), "h": self.root.winfo_height(),
                                    "x": self.root.winfo_x(), "y": self.root.winfo_y()}
@@ -228,6 +229,7 @@ class App:
         if changed and old != new and self.snap["ok"]:
             self._ring_from = int(old or 0)
         self.snap = snap
+        self.fresh = api.new_since(snap["flags"], self.prefs.get("seen_ts"))
         if changed or force:
             self._render(keep_scroll=True)
         else:
@@ -383,6 +385,8 @@ class App:
                           ("Discord connected" if "set up" in s["discord"].lower() else "Discord off", ui.LEVEL["info"]),
                           (f"Looked {s['looked_words']}", ui.MUTED)):
             ui.Chip(chips, text, col).pack(side="left", padx=(0, px(8)))
+        if self.fresh:
+            ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT).pack(side="left")
 
         tk.Frame(body, bg=ui.BG, height=px(2)).pack()
         self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG, "flag"),
@@ -520,6 +524,8 @@ class App:
         arrow.pack(side="right")
         age = ui.label(top, f"open {f['age']}", "small", ui.MUTED)
         age.pack(side="right", padx=px(10))
+        if f["key"] in self.fresh:
+            ui.Chip(top, "New", ui.ACCENT).pack(side="right")
         title = ui.label(card.body, f["title"], "h3", ui.STRONG if not f["accepted"] else ui.TEXT, wrap=True, cursor="hand2")
         title.pack(fill="x", pady=(px(8), 0))
         for wdg in (top, chip, agent, arrow, age, title):
@@ -551,6 +557,13 @@ class App:
             ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True).pack(side="left")
         ui.Button(row, "Copy", lambda flag=f: self.copy(api.flag_text(flag), "The flag is on the clipboard, ready to paste."),
                   "quiet", "copy", small=True).pack(side="right")
+        paths = api.flag_paths(f)
+        if paths:
+            ui.Button(row, "Show in folder", lambda p=paths[0]: self.reveal(p), "quiet", "folder", small=True).pack(side="right")
+
+    def reveal(self, path):
+        ok, words = api.reveal(path)
+        self.toast(words, "ok" if ok else "warning")
 
     def focus_search(self):
         if self.screen != "flags":
@@ -789,6 +802,7 @@ class App:
                 self.toast(f"{names.get(job, job)} finished." if code == 0 else f"{names.get(job, job)} reported a problem.",
                            "ok" if code == 0 else "warning")
                 self.snap = api.snapshot(self.home)
+                self.fresh = api.new_since(self.snap["flags"], self.prefs.get("seen_ts"))
                 if self.screen == "controls":
                     self._render()
                     self.scroll.canvas.yview_moveto(1.0)

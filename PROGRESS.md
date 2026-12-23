@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.3.0** (run 4). Installed on this PC: see "Installed" below.
+**3.4.0** (run 5). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -79,6 +79,11 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - App: "This PC" card on Fleet with eight settings. Filled about 10 minutes after the update, then every 6 hours.
 - Tests: 6 more.
 
+### Run 5: v3.4.0 (show in folder, new since last visit)
+- "Show in folder" (Explorer only, never starts a file; falls back to the nearest folder that exists).
+- "New" mark and a count on Overview for flags opened since the app was last closed (`seen_ts` in `data\app.json`).
+- Tests: 4 more.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -88,6 +93,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.1.0 | 525 | not run in full (same cause) |
 | 3.2.0 | 530 | see Installed |
 | 3.3.0 | 536 | see Installed |
+| 3.4.0 | 540 | see Installed |
 
 ## Installed
 

@@ -201,6 +201,40 @@ class ConvenienceTests(EngineCase):
         (self.home / "data" / "status.json").write_text(json.dumps(status), encoding="utf-8")
         self.assertEqual(api.snapshot(self.home, NOW)["pc"]["facts"], [])
 
+    def test_paths_are_found_in_what_smith_saw(self):
+        flag = {"detail": "Each one is a spare copy.\n\u2022 C:\\AI Agent\\_to_delete\\Key_v1.1.0\\.env\n"
+                          "\u2022 C:\\AI Agent\\backups\\old.zip (2 key files)\n\u2022 and 3 more\nWatch-only is on.",
+                "where": "`C:\\AI Agent\\Zapp\\logs\\zapp.log`, `C:\\AI Agent\\_to_delete\\Key_v1.1.0\\.env`"}
+        self.assertEqual(api.flag_paths(flag), ["C:\\AI Agent\\_to_delete\\Key_v1.1.0\\.env", "C:\\AI Agent\\backups\\old.zip",
+                                                "C:\\AI Agent\\Zapp\\logs\\zapp.log"])
+        self.assertEqual(api.flag_paths({"detail": "no path here", "where": ""}), [])
+
+    def test_show_in_folder_only_ever_opens_explorer(self):
+        ran = []
+        file = self.home / "data" / "note.txt"
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("x", encoding="utf-8")
+        self.assertEqual(api.reveal(str(file), ran.append), (True, "Opened in File Explorer."))
+        self.assertEqual(ran[-1], ["explorer.exe", "/select," + str(file)])
+        ok, words = api.reveal(str(self.home / "data" / "gone" / "x.env"), ran.append)
+        self.assertTrue(ok)
+        self.assertIn("gone", words)
+        self.assertEqual(ran[-1], ["explorer.exe", str(self.home / "data")])
+        self.assertEqual(api.reveal(str(self.home), ran.append)[0], True)
+        self.assertEqual(ran[-1], ["explorer.exe", str(self.home)])
+        self.assertTrue(all(args[0] == "explorer.exe" for args in ran))
+
+        def broken(_args):
+            raise OSError("no explorer")
+        self.assertFalse(api.reveal(str(file), broken)[0])
+
+    def test_new_means_opened_after_the_last_visit(self):
+        flags = [{"key": "a", "since_ts": NOW - 50, "accepted": False}, {"key": "b", "since_ts": NOW - 500, "accepted": False},
+                 {"key": "c", "since_ts": NOW - 10, "accepted": True}]
+        self.assertEqual(api.new_since(flags, NOW - 100), {"a"})
+        self.assertEqual(api.new_since(flags, None), set(), "nothing is 'new' the very first time")
+        self.assertEqual(api.new_since(flags, "junk"), set())
+
     def test_search_needs_every_word_and_ignores_case(self):
         self.tick(some_flags, NOW)
         flags = api.snapshot(self.home, NOW)["flags"]
@@ -467,6 +501,19 @@ class WindowTests(EngineCase):
         self.assertIn("Windows protection", words)
         self.assertIn("1 setting to look at", words)
         self.assertIn("Guest account", words)
+
+    def test_new_flags_are_marked_after_a_visit(self):
+        api.save_prefs(self.home, {"seen_ts": time.time() - 3600})
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.refresh(force=True)
+        self.assertEqual(len(app.fresh), 3)
+        app.show("flags")                                # draws the New chips
+        app.show("overview")
+        api.save_prefs(self.home, {"seen_ts": time.time() + 60})
+        app.prefs = api.load_prefs(self.home)
+        app.refresh(force=True)
+        self.assertEqual(app.fresh, set())
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window
