@@ -651,6 +651,16 @@ def approve_startup(home, wait_s: float = 30.0) -> str:
     return f"Approved {count} changed startup script(s) and {n} new thing(s) that start by themselves."
 
 
+def note_app_error(home, text: str, now: float | None = None) -> str:
+    """Keep a problem inside the app where a person (or the weekly improvement run) can find it:
+    logs\\app_error.log, with anything that looks like a key hidden. Returns the file's path."""
+    store = HomeStore(home)
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() if now is None else now))
+    path = store.append_line(f"{stamp} Smith {__version__}\n{util.redact(str(text)).rstrip()}\n", "logs", "app_error.log")
+    store.trim_lines(300_000, "logs", "app_error.log")
+    return str(path)
+
+
 def _log(store: HomeStore, text: str, *args) -> None:
     try:
         engine.setup_logging(store)

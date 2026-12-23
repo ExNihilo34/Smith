@@ -102,6 +102,8 @@ class App:
         self._toast_after = None
         self._nav: dict = {}
 
+        self._last_error = ("", 0.0)
+        self.root.report_callback_exception = self._callback_error
         self._build_frame()
         self.show(self.screen)
         self.root.bind_all("<MouseWheel>", self._wheel)
@@ -250,6 +252,23 @@ class App:
             return isinstance(self.root.focus_get(), tk.Entry)
         except (KeyError, tk.TclError):
             return False
+
+    def _callback_error(self, exc, value, trace):
+        """A click or a timer inside the app failed. Without this Tk prints to a console the app does not have,
+        so the button would simply seem dead: write it down and tell the owner where."""
+        import traceback
+        text = "".join(traceback.format_exception(exc, value, trace))
+        last, when = self._last_error
+        if text != last or time.time() - when > 300:          # the same problem every 2 seconds is written once
+            self._last_error = (text, time.time())
+            try:
+                api.note_app_error(self.home, text)
+            except Exception:
+                pass
+            try:
+                self.toast("Something in the app did not work. The details are in the Log folder (app_error.log).", "warning")
+            except Exception:
+                pass
 
     def announce(self, arrived: list):
         """A flag opened while the app was open: say so, and flash the taskbar button if the window is not in front."""
@@ -979,12 +998,22 @@ class App:
         self.show("controls")
 
         def work():
-            code, words = api.run_job(self.home, job)
+            try:
+                code, words = api.run_job(self.home, job)
+            except Exception as exc:                 # whatever happens, the app must get its answer back
+                code, words = 1, f"This could not be run: {type(exc).__name__}"
             self.jobs.put((job, code, words))
 
         threading.Thread(target=work, daemon=True).start()
 
     def _drain(self):
+        try:
+            self._drain_jobs()
+        finally:                                     # a problem with one answer must not stop the next ones
+            self.root.after(200, self._drain)
+
+    def _drain_jobs(self):
+        """Take the answers of finished jobs from the worker threads and show them."""
         try:
             while True:
                 job, code, words = self.jobs.get_nowait()
@@ -1004,7 +1033,6 @@ class App:
                     self.scroll.canvas.yview_moveto(1.0)
         except queue.Empty:
             pass
-        self.root.after(200, self._drain)
 
     def set_paused(self, paused: bool):
         if paused and not self.confirm("Pause Smith?", "While paused, Smith checks nothing and posts nothing. "

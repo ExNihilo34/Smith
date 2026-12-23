@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.15.0** (run 16). Installed on this PC: see "Installed" below.
+**3.16.0** (run 17). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -162,6 +162,15 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Activity: the checks have names a person would use ("Keys leaked into files" instead of "leaks").
 - Tests: 3 more.
 
+### Run 17: v3.16.0 (no silent failures inside the app)
+- Found by asking "what happens when a click handler has a bug?": Tk prints such errors to a console, and the app
+  has none (pythonw), so the button would just seem dead and nothing would be recorded.
+- Now every such problem is written to `logs\app_error.log` (keys hidden, same problem once per 5 minutes) and a
+  note in the app says where to look. New `api.note_app_error`.
+- A job whose worker fails can no longer leave the app saying "One thing at a time" forever, and the answer
+  queue keeps being read even if showing one answer fails.
+- Tests: 2 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -188,6 +197,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.13.0 | 574 | see Installed |
 | 3.14.0 | 583 | see Installed |
 | 3.15.0 | 586 | see Installed |
+| 3.16.0 | 588 | see Installed |
 
 ## Installed
 

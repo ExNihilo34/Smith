@@ -901,6 +901,42 @@ class WindowTests(EngineCase):
         self.assertEqual((app.screen, app.search, app.flag_filter), ("flags", "NineS", "open"))
         self.assertEqual(app._search_box.value(), "NineS")
 
+    def test_a_failing_click_is_written_down_and_said_not_swallowed(self):
+        app, _window = self.build()
+
+        def broken():
+            raise RuntimeError("boom token=abcdef1234567890")
+        click = app.root.register(broken)                   # what a button's command is to Tk
+        app.root.tk.call(click)                             # Tk runs it and hands the error to the app
+        log = (self.home / "logs" / "app_error.log").read_text(encoding="utf-8")
+        self.assertIn("RuntimeError", log)
+        self.assertIn("broken", log)
+        self.assertNotIn("abcdef1234567890", log, "anything that looks like a key is hidden")
+        self.assertIn("did not work", app.said)
+        app.root.tk.call(click)                             # the same failure again is not written twice
+        self.assertEqual((self.home / "logs" / "app_error.log").read_text(encoding="utf-8").count("RuntimeError"),
+                         log.count("RuntimeError"))
+        app.refresh()                                       # and the app goes on working
+        self.assertTrue(app.root.winfo_exists())
+
+    def test_a_job_that_blows_up_still_frees_the_app(self):
+        app, _window = self.build()
+        original = api.run_job
+
+        def explode(*_a, **_k):
+            raise MemoryError("no")
+        api.run_job = explode
+        try:
+            app.run_job("doctor")
+            deadline = time.time() + 5
+            while app.jobs.empty() and time.time() < deadline:
+                time.sleep(0.02)
+            app._drain_jobs()
+        finally:
+            api.run_job = original
+        self.assertEqual(app.busy, "")
+        self.assertIn("could not be run", app.output[1])
+
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window
         app = window.App(self.home, visible=False)
