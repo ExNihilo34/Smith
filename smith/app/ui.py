@@ -517,6 +517,7 @@ class Button(RoundBox):
         hpad, height = px(11 if small else 15), px(27 if small else 34)
         super().__init__(master, fill=fill, border=border, bg=bg, radius=7 if small else 9,
                          width=tw + gw + 2 * hpad, height=height, cursor="hand2", takefocus=1)
+        self.text = text
         self._colors = (fill, border, hover, hover_border)
         self.command, self.enabled = command, True
         x = hpad

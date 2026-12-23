@@ -436,6 +436,37 @@ def set_watch_only(home, watch_only: bool) -> str:
     return plain(engine.mode_words(cfg))
 
 
+FIX_WORDS = {"done": "Fixed", "undone": "Undone", "failed": "Did not work"}
+
+
+def fixes(home, now: float | None = None, limit: int = 30) -> list[dict]:
+    """What Smith changed by itself, newest first: {id, status, status_words, title, age, paths, can_undo}."""
+    from smith import fixer
+    now = time.time() if now is None else now
+    store = HomeStore(home)
+    rows = []
+    for row in reversed(fixer.read_log(store)[-limit:]):
+        ts = util.parse_iso(row.get("ts"))
+        status = str(row.get("status") or "")
+        rows.append({"id": str(row["id"]), "status": status, "status_words": FIX_WORDS.get(status, status or "unknown"),
+                     "title": plain(row.get("title")), "age": util.age_words(max(0.0, now - ts)) if ts else "",
+                     "paths": [str(p) for p in _list(row.get("paths"))][:6],
+                     "can_undo": status == "done" and store.exists("quarantine", f"{row['id']}.zip")})
+    return rows
+
+
+def undo_fix(home, fix_id: str, root=None) -> tuple[bool, str]:
+    """Put back what one fix changed (what undo_smith.bat does)."""
+    from smith import fixer
+    store = HomeStore(home)
+    if root is None:
+        cfg, _ = config.load(store.home)
+        root = cfg["fleet_folder"]
+    ok, words = fixer.undo(store, Path(root), str(fix_id))
+    _log(store, "Owner asked the app to undo fix %s: %s", fix_id, "done" if ok else "not done")
+    return ok, words
+
+
 def approve_startup(home) -> str:
     """Accept the startup scripts and self-starting things as they are now (what approve_smith.bat does)."""
     from smith import cli

@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.4.0** (run 5). Installed on this PC: see "Installed" below.
+**3.5.0** (run 6). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -84,6 +84,11 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - "New" mark and a count on Overview for flags opened since the app was last closed (`seen_ts` in `data\app.json`).
 - Tests: 4 more.
 
+### Run 6: v3.5.0 (undo in the app)
+- Gap found by comparing the app with the command line: the app could switch fixing on but could not list or undo
+  fixes. Controls now has "What Smith fixed" with Undo (asks first; same code as `undo`).
+- Tests: 5 more.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -94,6 +99,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.2.0 | 530 | see Installed |
 | 3.3.0 | 536 | see Installed |
 | 3.4.0 | 540 | see Installed |
+| 3.5.0 | 545 | see Installed |
 
 ## Installed
 

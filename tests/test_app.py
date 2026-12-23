@@ -312,6 +312,52 @@ class ConvenienceTests(EngineCase):
         self.assertEqual(len(json.loads((self.home / "data" / "leaks_cache.json").read_text(encoding="utf-8"))["scripts"]), 2)
 
 
+def make_fix(case, fix_id="F0001", rel="Zapp/_to_delete/old/.env", content=b"OLD=1", status="done"):
+    """A fix as fixer.apply leaves it: the file gone, a before-copy in quarantine, one line in the fix log."""
+    import zipfile
+    (case.home / "quarantine").mkdir(exist_ok=True)
+    (case.home / "data").mkdir(exist_ok=True)
+    with zipfile.ZipFile(case.home / "quarantine" / f"{fix_id}.zip", "w") as zf:
+        zf.writestr(rel, content)
+    row = {"id": fix_id, "ts": engine.util.iso(NOW - 7200), "day": "2026-11-26", "kind": "stray_keys",
+           "title": "Moved 1 stray **key file** out", "paths": [rel], "changed": [rel], "status": status}
+    with open(case.home / "data" / "fixes.jsonl", "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row) + "\n")
+
+
+class FixesInTheAppTests(EngineCase):
+    def test_no_fixes_is_an_empty_list(self):
+        self.assertEqual(api.fixes(self.home, NOW), [])
+
+    def test_fixes_are_listed_newest_first_in_plain_words(self):
+        make_fix(self, "F0001")
+        make_fix(self, "F0002", status="failed")
+        rows = api.fixes(self.home, NOW)
+        self.assertEqual([r["id"] for r in rows], ["F0002", "F0001"])
+        self.assertEqual(rows[1]["title"], "Moved 1 stray key file out")
+        self.assertEqual((rows[1]["status_words"], rows[1]["age"], rows[1]["can_undo"]), ("Fixed", "2.0 hours", True))
+        self.assertEqual((rows[0]["status_words"], rows[0]["can_undo"]), ("Did not work", False))
+
+    def test_undo_puts_the_file_back_once(self):
+        make_fix(self)
+        target = self.root / "Zapp" / "_to_delete" / "old" / ".env"
+        self.assertFalse(target.exists())
+        ok, words = api.undo_fix(self.home, "F0001", self.root)
+        self.assertTrue(ok, words)
+        self.assertEqual(target.read_bytes(), b"OLD=1")
+        row = api.fixes(self.home, NOW)[0]
+        self.assertEqual((row["status_words"], row["can_undo"]), ("Undone", False))
+        ok, words = api.undo_fix(self.home, "F0001", self.root)
+        self.assertFalse(ok)
+        self.assertIn("already undone", words)
+        self.assertFalse(api.undo_fix(self.home, "F9999", self.root)[0])
+
+    def test_a_fix_without_its_before_copy_offers_no_undo(self):
+        make_fix(self)
+        (self.home / "quarantine" / "F0001.zip").unlink()
+        self.assertFalse(api.fixes(self.home, NOW)[0]["can_undo"])
+
+
 class ShapeTests(unittest.TestCase):
     def test_colours_mix(self):
         self.assertEqual(ui.mix("#000000", "#ffffff", 0), "#000000")
@@ -514,6 +560,24 @@ class WindowTests(EngineCase):
         app.prefs = api.load_prefs(self.home)
         app.refresh(force=True)
         self.assertEqual(app.fresh, set())
+
+    def test_controls_lists_the_fixes_with_an_undo(self):
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.show("controls")
+        make_fix(self)
+        app.show("controls")
+        buttons = []
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if isinstance(child, ui.Button):
+                    buttons.append(child)
+                walk(child)
+        walk(app.scroll.body)
+        self.assertIn("Undo", [b.text for b in buttons])
+        app.undo_fix({"id": "F0001", "title": "x"})        # the hidden test window answers "no" to the question
+        self.assertFalse((self.root / "Zapp" / "_to_delete" / "old" / ".env").exists())
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

@@ -754,6 +754,7 @@ class App:
                                                                        "One short test line is posted to your Discord channel.", "Send")),
                "ghost", "send")
 
+        self._fixes_section(body)
         self._section(body, "Result", self.output[0])
         card = self._card(body, fill=ui.FIELD, pad=12)
         lines = self.output[1].splitlines() or [""]
@@ -764,6 +765,47 @@ class App:
         text.configure(state="disabled")
         if self.busy:
             self._working(text, 0)
+
+    def _fixes_section(self, body):
+        """What Smith changed by itself, each with its undo. Empty for as long as Smith is watch-only."""
+        try:
+            rows = api.fixes(self.home)
+        except Exception:
+            rows = []
+        self._section(body, "What Smith fixed", "newest first" if rows else "")
+        if not rows:
+            card = self._card(body, pady=4, pad=14)
+            ui.label(card.body, "Smith has not changed anything on this PC."
+                     + (" In watch-only mode it never does." if self.snap["watch_only"] else ""), "body", ui.MUTED,
+                     wrap=True).pack(fill="x")
+            return
+        colors = {"done": ui.ACCENT, "undone": ui.MUTED, "failed": ui.LEVEL["warning"]}
+        for fix in rows[:12]:
+            card = self._card(body, pady=4, pad=14)
+            if fix["can_undo"]:
+                side = tk.Frame(card.body, bg=ui.CARD)
+                side.pack(side="right", padx=(px(16), 0))
+                ui.Button(side, "Undo", lambda f=fix: self.undo_fix(f), "ghost", "undo", small=True).pack()
+            top = tk.Frame(card.body, bg=ui.CARD)
+            top.pack(fill="x")
+            ui.Chip(top, fix["status_words"], colors.get(fix["status"], ui.MUTED)).pack(side="left")
+            ui.label(top, f"fix {fix['id']}" + (f"  \u00b7  {fix['age']} ago" if fix["age"] else ""), "small",
+                     ui.MUTED).pack(side="left", padx=px(10))
+            ui.label(card.body, fix["title"], "h3", ui.STRONG, wrap=True).pack(fill="x", pady=(px(6), 0))
+            if fix["paths"]:
+                ui.label(card.body, "\n".join(fix["paths"]), "mono", "#a9c4ad", wrap=True).pack(fill="x", pady=(px(4), 0))
+
+    def undo_fix(self, fix):
+        if not self.confirm(f"Undo fix {fix['id']}?", "Smith puts the files back exactly as they were before this fix: "
+                            + fix["title"], "Undo"):
+            return
+        try:
+            ok, words = api.undo_fix(self.home, fix["id"])
+        except Exception as exc:
+            ok, words = False, f"Nothing was undone: {type(exc).__name__}"
+        self.output = (f"Undo fix {fix['id']}  \u00b7  {time.strftime('%H:%M:%S')}", words)
+        self.toast(words, "ok" if ok else "warning")
+        self._render(keep_scroll=True)
 
     def _working(self, text, n):
         """Three dots that come and go while a job runs, so the window never looks frozen."""
