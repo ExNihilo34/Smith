@@ -47,3 +47,9 @@ Every Sunday Claude reads Smith's own numbers (`data/iteration_brief.json`: slow
 failing checks, noisy kinds of flag, flags never acted on), improves the design,
 runs the tests, installs the new version with a backup zip and a rollback, and
 pushes here. No secrets, settings or data are ever committed (see `.gitignore`).
+
+## Housekeeping
+
+`python -B tools\archive_versions.py <Smith home>` packs outdated version folders into checked zips in
+`<home>\backups` and removes the unpacked copies. It keeps the version in use and the one before it.
+`python -B tools\make_package.py <empty folder>` exports the last commit for `tools\install_smith.py`.

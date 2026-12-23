@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.9.0** (run 10). Installed on this PC: see "Installed" below.
+**3.10.0** (run 11). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -119,6 +119,19 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - The "Looked x ago" chip left the Overview; the same words tick live at the bottom left.
 - Tests: 2 more.
 
+### Run 11: v3.10.0 (safe packing of old versions)
+- New `tools/archive_versions.py <home> [--keep N] [--dry-run]`: zips every outdated `Smith_vX.Y.Z` folder to
+  `<home>\backups\Smith_vX.Y.Z_code.zip` (without `.venv` and `__pycache__`), opens the zip and compares every
+  file's name, size and check sum with the folder, and only then removes the folder. Never touches CURRENT.
+- Used tonight: 1.0.0, 1.1.0, 1.1.1, 1.1.2 and 1.1.3 packed (68 MB freed). The old `_claude_rollback_smith_v1.*.bat`
+  files in the home point at those folders and no longer work; they were two generations old.
+- Tests: 9 new (`tests/test_archive.py`).
+
+## Cleanup log
+- 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
+- `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
+  the 3.0.0 install. It is outside this project folder, so it was left alone.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -134,6 +147,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.7.0 | 554 | see Installed |
 | 3.8.0 | 556 | see Installed |
 | 3.9.0 | 558 | see Installed |
+| 3.10.0 | 567 | see Installed |
 
 ## Installed
 
