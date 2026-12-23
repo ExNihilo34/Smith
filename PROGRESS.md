@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.26.0** (run 27). Installed on this PC: see "Installed" below.
+**3.27.0** (run 28). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -254,6 +254,13 @@ Auditor (secrets and safety), Librarian (versions and backups).
   Discord message (log: "took over: 6 open flags were folded"); app_drive with both jobs: 21 of 21 steps.
 - Tests: 2 more.
 
+### Run 28: v3.27.0 (Copy all)
+- Much of Smith's advice ends in "ask Claude to ...". Until now that meant copying flags one at a time.
+  The Flags screen has "Copy all": every flag listed (after the filter and the search) goes on the clipboard
+  as one plain text with a short header (date, version, score, mode). Whole lists included, keys hidden as always.
+- An empty list copies nothing and says so, so it never wipes what was on the clipboard.
+- Tests: 1 widened.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -291,6 +298,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.24.0 | 598 | see Installed |
 | 3.25.0 | 599 | see Installed |
 | 3.26.0 | 601 | see Installed |
+| 3.27.0 | 601 | see Installed |
 
 ## Installed
 

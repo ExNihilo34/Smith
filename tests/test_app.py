@@ -758,6 +758,17 @@ class WindowTests(EngineCase):
         app.root.clipboard_append = put.append
         app.copy("hello from smith")
         self.assertEqual(put, ["hello from smith"])
+        app.copy_listed()                                # nothing matches "zebra"
+        self.assertEqual(put, ["hello from smith"], "an empty list is not copied over what you had")
+        app.set_search("")
+        app.copy_listed()
+        text = put[0]
+        self.assertIn("3 flags listed", text)
+        self.assertIn("--- 3 of 3 ---", text)
+        self.assertIn("security score", text)
+        for f in api.filter_flags(app.snap["flags"], "open"):
+            self.assertIn(f["title"], text)
+        self.assertLess(text.index("--- 1 of 3"), text.index(api.filter_flags(app.snap["flags"], "open")[0]["title"]))
 
     def test_arrow_keys_walk_the_flags_and_enter_opens_one(self):
         self.tick(some_flags, time.time())

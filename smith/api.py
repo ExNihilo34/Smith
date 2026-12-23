@@ -496,6 +496,21 @@ def flag_text(f: dict) -> str:
     return util.redact("\n".join(lines))
 
 
+def report_text(snap: dict, flags: list, now: float | None = None) -> str:
+    """Several flags as one plain text, for the clipboard: what to paste when the advice is "ask Claude"."""
+    now = time.time() if now is None else now
+    score = _dict(snap.get("score"))
+    head = [f"Smith report, {time.strftime('%Y-%m-%d %H:%M', time.localtime(now))}",
+            f"Smith {snap.get('version') or '?'}, security score {score.get('value', '?')} of 100"
+            + (f" ({score['grade']})" if score.get("grade") else "") + ", "
+            + ("watch-only" if snap.get("watch_only") else "fixing on") + ".",
+            count_words(len(flags), "flag", "flags") + " listed, most serious first."]
+    parts = ["\n".join(head)]
+    for i, f in enumerate(flags, 1):
+        parts.append(f"--- {i} of {len(flags)} ---\n" + flag_text(f))
+    return util.redact("\n\n".join(parts))
+
+
 def write_icon(home) -> Path:
     """Smith's icon file in the Smith folder (made once; used by the desktop shortcut)."""
     from smith.app import ui

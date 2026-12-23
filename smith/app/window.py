@@ -608,6 +608,9 @@ class App:
         box = ui.Search(bar, self.search, "Search flags", self.set_search)
         box.pack(side="right", anchor="n")
         self._search_box = box
+        ui.tip(ui.Button(bar, "Copy all", self.copy_listed, "quiet", "copy", bg=ui.BG, small=True),
+               "Puts every flag listed below on the clipboard as plain text, ready to paste to Claude or into a note."
+               ).pack(side="right", anchor="n", padx=(0, px(8)), pady=(px(4), 0))
         filters = ui.Flow(bar, bg=ui.BG)
         filters.pack(side="left", fill="x", expand=True, padx=(0, px(8)))
         for key, text in FILTERS:
@@ -749,6 +752,14 @@ class App:
         self.root.clipboard_clear()
         self.root.clipboard_append(text)
         self.toast(said, "ok")
+
+    def copy_listed(self):
+        rows = api.search_flags(api.filter_flags(self.snap["flags"], self.flag_filter), self.search)
+        if not rows:
+            self.toast("Nothing is listed, so nothing was copied.", "warning")
+            return
+        self.copy(api.report_text(self.snap, rows),
+                  api.count_words(len(rows), "flag is", "flags are") + " on the clipboard, ready to paste.")
 
     def set_filter(self, key):
         self.flag_filter = key
