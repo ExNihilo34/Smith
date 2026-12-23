@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.22.0** (run 23). Installed on this PC: see "Installed" below.
+**3.23.0** (run 24). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -216,6 +216,18 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Not verified with a real mouse (no way to move one from here): the show and hide logic is tested directly.
 - Tests: 1 more.
 
+### Run 24: v3.23.0 (a repeatable "use every feature" check)
+- New `tools/app_drive.py <home>`: opens the real app on the real home and uses it step by step (every screen,
+  every filter, search, opening all flags, copy, show in folder, accept and take back, an agent's flag button,
+  the points sum, the charts, What's new, a hint, pause and resume, Look now, the self-check). It prints one
+  line per step and ends with "N of N steps worked". The three switches that are not mine to flip on the real
+  home (fixing on, approve, undo) run on a throwaway copy of Smith's memory. It never sends the Discord test.
+- Why: the weekly task and tonight's final review both say "launch it, use every feature". Until now that was
+  done by hand and differently each time.
+- First real run (3.14.0 home, without the two jobs): 19 of 19 steps worked; the accepted list and the pause
+  file were as before afterwards.
+- Tests: 1 more (the whole drive on a made-up home, and that everything is put back).
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -249,6 +261,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.20.0 | 593 | see Installed |
 | 3.21.0 | 594 | see Installed |
 | 3.22.0 | 595 | see Installed |
+| 3.23.0 | 596 | see Installed |
 
 ## Installed
 

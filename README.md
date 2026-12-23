@@ -53,3 +53,8 @@ pushes here. No secrets, settings or data are ever committed (see `.gitignore`).
 `python -B tools\archive_versions.py <Smith home>` packs outdated version folders into checked zips in
 `<home>\backups` and removes the unpacked copies. It keeps the version in use and the one before it.
 `python -B tools\make_package.py <empty folder>` exports the last commit for `tools\install_smith.py`.
+
+## Checking the app after a change
+- `python -B tools\app_shot.py <Smith home> <folder>` takes a picture of every screen.
+- `python -B tools\app_drive.py <Smith home>` uses every feature of the app step by step and says what worked.
+  It puts back what it changes (one accept, one pause) and never sends a Discord message.

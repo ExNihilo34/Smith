@@ -1,6 +1,7 @@
 """3.0.0: the desktop app. smith.api is tested fully; the window is built for real (hidden) when a screen exists."""
 
 import json
+from pathlib import Path
 import os
 import time
 import unittest
@@ -1029,6 +1030,25 @@ class WindowTests(EngineCase):
             self.assertTrue(window.STATE_HINT[word])
         app._chrome()
         self.assertIn(app._foot_state.cget("text"), window.STATE_HINT, "every state the footer can show has a hint")
+
+    def test_the_drive_through_every_feature_passes_and_puts_everything_back(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+        import app_drive
+
+        def flags(c):
+            some_flags(c)
+            c.agents["NineS"] = {"state": "ok", "version": "2.11.0", "words": "running"}
+        self.tick(flags, time.time() - 5)
+        api.accept(self.home, "nines.log.errors")
+        before = (self.home / "data" / "triage.json").read_text(encoding="utf-8")
+        said = []
+        rows = app_drive.drive(self.home, jobs=(), say=said.append)
+        self.assertEqual([name for name, ok, _w in rows if not ok], [], "\n".join(said))
+        self.assertGreaterEqual(len(rows), 15)
+        self.assertEqual(json.loads((self.home / "data" / "triage.json").read_text(encoding="utf-8")), json.loads(before))
+        self.assertFalse((self.home / "PAUSED").exists())
+        self.assertFalse((self.home / "config.toml").exists(), "the switches were only flipped on the throwaway copy")
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window
