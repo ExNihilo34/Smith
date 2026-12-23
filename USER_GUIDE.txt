@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.36.0
+                                Version 3.36.1
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -542,7 +542,8 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
     that "a lot of warnings". It leaves one calm note for the morning
     summary that says what it is.
   * 3.36.0: Controls has "Text size": Normal, Large or Larger. The whole
-    window grows with it and Smith remembers your choice.
+    window grows with it and Smith remembers your choice. Ctrl with +
+    or - does the same from the keyboard, Ctrl+0 goes back to normal.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES

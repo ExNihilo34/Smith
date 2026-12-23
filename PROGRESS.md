@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.36.0** (run 37). Installed on this PC: see "Installed" below.
+**3.36.1** (run 37). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -363,6 +363,8 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
 - Checked on pictures of the real app at "Larger" (Overview, Flags with a flag open, Fleet, Controls): nothing
   cut off or overlapping. `tools/app_drive.py` has a step for it (on its throwaway copy).
 - The smallest window size now never exceeds the screen. `App.destroy()` may be called twice.
+- 3.36.1, same run: Ctrl with + or - steps the text size and Ctrl + 0 returns to normal, as in a browser. The
+  About screen lists the keys.
 - Tests: 1 more.
 
 ## Cleanup log

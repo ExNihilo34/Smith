@@ -1,1 +1,1 @@
-claude-overnight-rebuild | Smith 3.36.0: text size. Controls has a new row with Normal, Large and Larger. The whole window grows with it, not only the letters, and Smith remembers your choice.
+claude-overnight-rebuild | Smith 3.36.1: text size from the keyboard. Ctrl with + or - makes the window larger or smaller, Ctrl+0 goes back to normal.

@@ -125,6 +125,8 @@ class App:
         self.root.bind("<Up>", lambda e: None if isinstance(e.widget, (tk.Entry, tk.Text)) else self.move_cursor(-1))
         self.root.bind("<Return>", lambda e: None if isinstance(e.widget, (tk.Entry, tk.Text, ui.Button)) else self.key_enter())
         self.root.bind("<Control-f>", lambda _e: self.focus_search())
+        for keys, step in (("plus", 1), ("equal", 1), ("KP_Add", 1), ("minus", -1), ("KP_Subtract", -1), ("Key-0", 0)):
+            self.root.bind(f"<Control-{keys}>", lambda _e, s=step: self.step_text_size(s))     # as in a browser
         for i, (name, _t, _g) in enumerate(SCREENS, 1):
             self.root.bind(f"<Control-Key-{i}>", lambda _e, n=name: self.show(n))
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -147,6 +149,12 @@ class App:
                 self.root.state("zoomed")
             except tk.TclError:
                 pass
+
+    def step_text_size(self, step: int):
+        """Ctrl and + or -: one size up or down; Ctrl and 0: back to normal. At either end nothing happens."""
+        sizes = [zoom for _name, zoom in api.TEXT_SIZES]
+        at = sizes.index(api.text_size(self.prefs))
+        self.set_text_size(sizes[0] if step == 0 else sizes[max(0, min(len(sizes) - 1, at + step))])
 
     def set_text_size(self, zoom: float):
         """Remember the size and reopen the window in it (every measure in the window depends on it)."""
@@ -1043,7 +1051,8 @@ class App:
             ui.Button(side, name, lambda z=zoom: self.set_text_size(z), "primary" if zoom == now else "ghost"
                       ).pack(side="right", padx=(px(6), 0))
         ui.label(card.body, "Text size", "h3", ui.STRONG).pack(anchor="w")
-        ui.label(card.body, "Makes everything in this window larger. The window closes and comes straight back in the new size.",
+        ui.label(card.body, "Makes everything in this window larger. The window closes and comes straight back in the new size. "
+                 "Ctrl with + or - does the same.",
                  "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(3), 0))
 
         self._fixes_section(body)
@@ -1223,6 +1232,7 @@ class App:
         card = self._card(body)
         for keys, what in (("Ctrl + 1 to 6", "Switch between the screens"), ("F5", "Read Smith's newest look again"),
                            ("Ctrl + F", "Search the flags"), ("Esc in the search box", "Clear the search"),
+                           ("Ctrl and + or -", "Larger or smaller text (Ctrl + 0: normal)"),
                            ("Up and Down, then Enter", "Walk through the flags and open one"), ("Mouse wheel", "Scroll")):
             row = tk.Frame(card.body, bg=ui.CARD)
             row.pack(fill="x", pady=px(3))
