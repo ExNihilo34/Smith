@@ -46,3 +46,5 @@
 - v3.17.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.17.0: charts you can read with the mouse. On Activity, move the mouse over a chart: the column under it lights up and the number above the chart changes to that moment (for example '17 · Tue 3 PM'). Move away and it shows the newest number again.
 
 - v3.18.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.18.0: a fix is one button away. When a flag is something Smith could put right by itself (for example stray key copies), the opened flag now has a 'Let Smith fix this' button. It asks first, then switches fixing on, and Smith fixes it at its next look; every fix can be undone on the Controls screen. The app's advice no longer sends you to a .bat file for this.
+
+- v3.19.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.19.0: one more false alarm gone. Two scheduled tasks named Backup and Night were shown as 'new things set to start by themselves', but their whole command is 'cmd.exe /c rem', which starts nothing (they are switched-off placeholders). Smith now mentions such a task once, for your information, and warns only if it is ever given a real command.

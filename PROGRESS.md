@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.18.0** (run 19). Installed on this PC: see "Installed" below.
+**3.19.0** (run 20). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -185,6 +185,13 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - In the app the advice no longer points at `fix_mode_smith.bat`; Discord messages are unchanged.
 - Tests: 1 more.
 
+### Run 20: v3.19.0 (placeholder tasks are not a warning)
+- Seen live after the 3.14.0 install: "2 new things are set to start by themselves" were two tasks ("Backup",
+  "Night") whose whole command is `cmd.exe /c rem`, which starts nothing (switched-off placeholders of another
+  build). Such a task is now told once as information; the day it is given a real command it is flagged as changed.
+  `exposure.does_nothing` matches only that exact command (tested against look-alikes such as `rem & calc.exe`).
+- Tests: 1 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -214,6 +221,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.16.0 | 588 | see Installed |
 | 3.17.0 | 590 | see Installed |
 | 3.18.0 | 591 | see Installed |
+| 3.19.0 | 592 | see Installed |
 
 ## Installed
 
@@ -221,6 +229,8 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - 3.2.0: installed 01:47, reported in at 01:47:16. Backup `C:\AI Agent\backups\Smith\Smith_v2.0.0_before_3.2.0_2026-12-23_0147.zip`.
   `data\state.json` went from 1,261 KB to 109 KB at the first look. The installed app was started with
   `open_smith.bat`: window in 1.6 s, a second start opened no second window, closing saved the window place.
+- 3.14.0: installed, 580 tests OK in 510 s, reported in at 02:18:54. The false "8 new things start by themselves"
+  went down to 2 (see run 20); the score rose from 61 to 64.
 - 3.6.0: installed, reported in at 01:56:13. The "This PC" list filled at the first look (all eight in order).
 
 ## Open problems

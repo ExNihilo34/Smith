@@ -340,6 +340,25 @@ class AutostartTests(ExposureCase):
         self.assertEqual([(f.kind, f.level) for f in ctx.findings], [("event", "info")])
         self.assertEqual([f for f in self.look(NOW + 6000).findings], [], "told once, then quiet")
 
+    def test_3190_a_placeholder_task_is_news_once_and_flagged_when_it_gets_a_real_command(self):
+        from smith.checks import exposure
+        for cmd in ("cmd.exe /c rem", "CMD /C REM", '"C:\\Windows\\System32\\cmd.exe" /c rem', "cmd.exe  /c   rem "):
+            self.assertTrue(exposure.does_nothing(cmd), cmd)
+        for cmd in ("cmd.exe /c rem & calc.exe", "cmd.exe /c rem x", "cmd.exe /c remove.bat", "cmd.exe /k rem", "",
+                    "C:\\Temp\\cmd.exe /c rem", "powershell -c rem", "cmd.exe /c rem\ncalc"):
+            self.assertFalse(exposure.does_nothing(cmd), cmd)
+        self.look()
+        self.answer["tasks"] = [{"Name": "Night", "Path": "\\", "Run": "cmd.exe /c rem"}]
+        ctx = self.look(NOW + 2000)
+        self.assertIsNone(self.find(ctx, "autostart.new"))
+        self.assertEqual([(f.kind, f.level) for f in ctx.findings], [("event", "info")])
+        self.assertIn("does nothing", ctx.findings[0].title)
+        self.assertEqual(self.look(NOW + 4000).findings, [], "told once, then quiet")
+        self.answer["tasks"][0]["Run"] = "cmd.exe /c C:\\Users\\x\\Downloads\\thing.exe"
+        flag = self.find(self.look(NOW + 6000), "autostart.new")
+        self.assertIsNotNone(flag, "the day it starts something real it is a warning")
+        self.assertIn("Night (changed)", flag.detail)
+
     def test_an_entry_that_goes_away_stops_being_flagged(self):
         self.look()
         self.answer["runkeys"] = [{"Key": "HKLM:\\x", "Name": "Thing", "Run": "C:\\t.exe"}]

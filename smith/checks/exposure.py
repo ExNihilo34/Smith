@@ -169,6 +169,17 @@ def normalise(text: str) -> str:
     return " ".join(out.lower().split())
 
 
+_DOES_NOTHING = re.compile(r'^"?(?:%systemroot%\\system32\\|[a-z]:\\windows\\system32\\)?cmd(?:\.exe)?"?\s+/c\s+rem$', re.I)
+
+
+def does_nothing(cmd: str) -> bool:
+    """True only for the one command that provably starts nothing: `cmd /c rem` with nothing after it.
+
+    Builders leave such tasks behind as switched-off placeholders. Anything after `rem`, any other program and
+    any other switch is NOT this, so a task that is later given a real command is flagged as changed."""
+    return bool(_DOES_NOTHING.match(" ".join(str(cmd or "").split())))
+
+
 def autostarts(ctx, data: dict, mem: dict) -> list[dict]:
     root = Path(ctx.root)
     now_set = {}
@@ -200,6 +211,12 @@ def autostarts(ctx, data: dict, mem: dict) -> list[dict]:
             pending.pop(ident, None)
             ctx.event(f"autostart.fleet.{util.sha(ident + norm)}", AGENT, "info",
                       f"A fleet task is {what}: {name}", f"It starts: `{shown}`")
+        elif does_nothing(cmd):                # 3.19.0: a placeholder task is news once, not a warning that stays
+            base[ident] = norm
+            pending.pop(ident, None)
+            ctx.event(f"autostart.inert.{util.sha(ident + norm)}", AGENT, "info",
+                      f"A task that does nothing is {what}: {name}",
+                      f"It runs `{shown}`, which starts nothing. If it is ever changed to start a program, I will tell you.")
         else:
             pending[ident] = {"name": name, "what": what, "norm": norm, "shown": shown, "folder": folder,
                               "since": pending.get(ident, {}).get("since", ctx.now)}
