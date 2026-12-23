@@ -250,8 +250,33 @@ class OtherAgentsTests(ScheduleCase):
                              extra_cfg={"shared": {"desk_warmup_s": 0}})
             self.assertFalse(list(Path(tmp).glob("*/AI Agent/_schedules")))
         for name in golden:
-            self.assertEqual(got[name], golden[name], f"scenario {name} differs from Smith 1.1.1")
+            self.assertEqual(self.as_111_said_it(got[name]), golden[name], f"scenario {name} differs from Smith 1.1.1")
         self.assertEqual(set(got), set(golden))
+
+    # What Smith says differently from 1.1.1 on purpose. Each entry is exact: the words of today on the left, the
+    # words of 1.1.1 on the right, so nothing else can hide behind it. The golden file itself is never edited.
+    SIGNIN_NOW = ("Its Robinhood sign-in has run out, so it cannot read prices and is not practising. Only practice money "
+                  "is involved. Double-click signin_morpheus.bat in the Morpheus folder. Until then its checks fail and it "
+                  "stops reporting; that belongs to this flag and is not listed separately.")          # 3.28.0
+    SIGNIN_111 = ("Its log says the Robinhood sign-in has run out, so it cannot read prices and is not practising. Only "
+                  "practice money is involved. Double-click signin_morpheus.bat in the Morpheus folder.")
+    WAITING_NOW = "waiting for you to sign in to Robinhood again, so it is not practising"                # 3.32.0
+
+    def as_111_said_it(self, looks: list) -> list:
+        out = json.loads(json.dumps(looks))
+        for look in out:
+            signin = [f for f in look["findings"] if f[0] == "morpheus.signin"]
+            for f in signin:
+                self.assertEqual(f[4], self.SIGNIN_NOW)
+                f[4] = self.SIGNIN_111
+            words = look["agents"].get("Morpheus", {}).get("words")
+            if signin:
+                self.assertEqual(words, self.WAITING_NOW)
+                age = look["agents"]["Morpheus"]["age_s"]
+                look["agents"]["Morpheus"]["words"] = f"no sign of life for {int(age // 60)} minutes"
+            else:
+                self.assertNotEqual(words, self.WAITING_NOW)
+        return out
 
 
 class DeskTests(ScheduleCase):

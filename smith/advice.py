@@ -17,6 +17,10 @@ ADVICE: dict = {
         why="Old zips with .env files inside are how keys end up in a cloud folder or an upload by mistake.",
         do="Ask Claude to rebuild the backup zips without their .env files, or delete the zips you no longer "
            "need. If you would rather keep them, accept the flag with accept_smith.bat.", minutes=10),
+    "meowth.lagging": dict(
+        why="A slow link to Discord delays Meowth's messages and buttons, not its trading.",
+        do="Nothing, if the PC was busy (an install, a backup, a game). If it keeps coming back on a quiet PC, tell Claude.",
+        minutes=1),
     "security.repo_keys": dict(
         why="A key file that git tracks is published with the next push and stays in the repo's history for good.",
         do="Ask Claude to take the file out of git in that repo (git rm --cached) and add it to .gitignore before "

@@ -80,3 +80,5 @@
 - v3.34.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.34.0: the week in one small line. The 'Open flags' box on Overview now draws the last 7 days as a thin line with a dot on now, so a drop or a rise shows at a glance.
 
 - v3.34.1 | 2026-12-23 | claude-overnight-rebuild | Smith 3.34.1: a correction to 3.34.0. The small line in the 'Open flags' box now counts exactly the flags the number beside it counts. It appears once that count has changed during the week.
+
+- v3.35.0 | 2026-12-23 | claude-overnight-rebuild | Smith 3.35.0: a busy PC is not a Meowth fault. When the PC is very busy, Meowth's link to Discord gets slow and its log says so many times. Smith used to post 'Meowth is logging a lot of warnings'. Now it leaves one calm note for the morning summary that explains it.

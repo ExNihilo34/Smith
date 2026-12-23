@@ -66,6 +66,9 @@ MONEY_KEYS = ("max_order_usd", "approval_threshold_usd")
 LOG_LINE = re.compile(r"^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d[,.]?\d*\s+([A-Z]+)\s+([\w.]+):\s?(.*)$")
 LOG_NOISE = ("pynacl is not installed", "davey is not installed", "guilds intent seems to be disabled")
 LIVE_OFF_WORDS = ("live trading is not allowed right now", "config asks for live trading but it is not active")
+# 3.35.0: discord.py writes this when Discord's answer to its keep-alive took over 10 seconds. It is a sign of a busy
+# PC or a slow line, not of a fault in Meowth, and its trading does not go through Discord.
+LAG_LINE = re.compile(r"can't keep up, .*websocket is ([0-9.]+)s behind")
 LONG_HEX = re.compile(r"\b[0-9a-fA-F]{16,}\b")
 
 
@@ -746,6 +749,7 @@ def _log(ctx, home, mem) -> None:
     cfg = ctx.cfg.get("meowth", {})
     path = home / "logs" / "meowth.log"
     errors, example, warnings, warn_example, live_off = 0, None, 0, None, None
+    lags, lag_worst = 0, 0.0
     in_error = False
     for line in ctx.new_lines("meowth.log", path):
         match = LOG_LINE.match(line)
@@ -765,6 +769,14 @@ def _log(ctx, home, mem) -> None:
                 continue
             if any(word in low for word in LIVE_OFF_WORDS):
                 live_off = message
+                continue
+            lag = LAG_LINE.search(low)
+            if lag:
+                lags += 1
+                try:
+                    lag_worst = max(lag_worst, float(lag.group(1).rstrip(".")))
+                except ValueError:
+                    pass
                 continue
             warnings += 1
             warn_example = message
@@ -790,6 +802,20 @@ def _log(ctx, home, mem) -> None:
     if live_off is not None:
         ctx.event(f"meowth.log_live_off.{int(ctx.now)}", NAME, "info", "Meowth logged that live trading is not active",
                   f"Its log says: \"{_q(live_off, 200)}\". It places no real orders while this is so.", ctx.rel(path))
+
+    lag_hour = ctx.rate("meowth.log_lag", lags, 3600)
+    if lag_hour >= _n(cfg, "log_warnings_per_hour", 5):
+        worst = mem["lag_worst"] = max(lag_worst, util.num(mem.get("lag_worst")) or 0.0)
+        ctx.flag("meowth.lagging", NAME, "info", "Meowth's link to Discord has been slow",
+                 f"{lag_hour} times in the last hour Discord's answer took more than 10 seconds to arrive (the worst: "
+                 f"{worst:.0f} seconds). That happens when the PC is very busy or the internet is slow; it is not a "
+                 "fault in Meowth, and its trading does not go through Discord. Its messages and buttons in Discord "
+                 "may have been slow to react. If nothing heavy was running on the PC, tell Claude.",
+                 ctx.rel(path))
+    elif lags:
+        mem["lag_worst"] = max(lag_worst, util.num(mem.get("lag_worst")) or 0.0)    # kept for when the limit is reached
+    elif not lag_hour:
+        mem.pop("lag_worst", None)
 
     if warnings:
         mem["warn_example"] = _q(warn_example, 200)

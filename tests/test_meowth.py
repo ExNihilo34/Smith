@@ -718,6 +718,27 @@ class TestLogs(MeowthCase):
         self.assertIn("no usable quotes", f.detail)
         self.assertEqual(self.keys(self.run_m(now=self.now + 240 + 3700)), set())
 
+    def test_3350_a_slow_discord_link_is_one_calm_note_not_a_warning(self):
+        self.run_m(first_run=True)
+        line = "2026-11-26 02:0{i}:00,812 WARNING discord.gateway: Can't keep up, shard ID None websocket is {s}s behind.\n"
+        for i, s in enumerate(("12.0", "41.4", "18.3", "11.1")):
+            self.append(LOG, line.format(i=i, s=s))
+        self.assertEqual(self.keys(self.run_m(now=self.now + 120)), set(), "four are under the hourly limit")
+        self.append(LOG, line.format(i=5, s="15.2") * 3)
+        ctx = self.run_m(now=self.now + 240)
+        self.assertEqual(self.keys(ctx), {"meowth.lagging"}, "and never the 'a lot of warnings' flag")
+        f = self.find(ctx, "meowth.lagging")
+        self.assertEqual((f.kind, f.level), ("flag", "info"))
+        self.assertIn("7 times in the last hour", f.detail)
+        self.assertIn("the worst: 41 seconds", f.detail)
+        self.assertNotIn("shard", f.detail)
+        self.assertEqual(self.find(self.run_m(now=self.now + 360), "meowth.lagging").detail, f.detail, "steady words")
+        self.assertEqual(self.keys(self.run_m(now=self.now + 240 + 3700)), set(), "gone an hour after the last one")
+        # real warnings beside it still count by themselves
+        self.append(LOG, "2026-11-26 04:00:00,812 WARNING meowth.app: The broker returned no usable quotes\n" * 5
+                    + line.format(i=1, s="12.0"))
+        self.assertEqual(self.keys(self.run_m(now=self.now + 8000)), {"meowth.log_warnings"})
+
     def test_live_not_active_line_is_an_info_event(self):
         self.run_m(first_run=True)
         self.append(LOG, "2026-11-26 02:00:00,812 WARNING meowth.engine: Live trading is not allowed right now: no live broker connection\n")

@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.34.1** (run 35). Installed on this PC: see "Installed" below.
+**3.35.0** (run 36). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -337,6 +337,22 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
   kind (12, "for your information" ones included) next to a number that leaves those out (7). It now uses the
   same count as the number (`need` in `logs\metrics.jsonl`, written since tonight), so on this PC the line
   appears once that count has moved, not today. A correct empty space beats a pretty wrong line.
+
+### Run 36: v3.35.0 (a busy PC is not a Meowth fault) and a stopped install
+- Tonight at 2:55 AM Smith posted "Meowth is logging a lot of warnings". The warnings were all one line from the
+  Discord library: "Can't keep up ... websocket is 41.4s behind". It is written when Discord's answer to a
+  keep-alive takes over 10 seconds (source read: discord.py `gateway.py`, `KeepAliveHandler.behind_msg`), which is
+  what a very busy PC looks like. The PC was busy because of this rebuild's own tests and installs.
+- Those lines no longer count as Meowth warnings. Five or more in an hour raise one calm "for your information"
+  note, "Meowth's link to Discord has been slow", with the count, the worst delay and plain words: not a fault in
+  Meowth, trading does not go through Discord. It goes into the 8 AM summary instead of pinging at night.
+  Real warnings beside them still count exactly as before.
+- **The 3.31.0 install was stopped by its own gate, as designed.** One test of 613 failed: the replay that
+  compares Smith with 1.1.1 word for word saw the new Morpheus sign-in wording (3.28.0, never run against the
+  replay; that was noted as open). Smith 3.27.0 kept watching; nothing was half-installed. The replay now names
+  the two intended differences exactly (`as_111_said_it` in `tests/test_schedule_smith.py`); the 1.1.1 golden
+  file is untouched.
+- Tests: 1 more.
 
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).

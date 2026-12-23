@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.34.1
+                                Version 3.35.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -535,8 +535,12 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
     that looks back: how the security score moved over the week and how
     many flags opened and cleared.
   * 3.34.0: the "Open flags" box on Overview draws the last 7 days as a
-    small line, with a dot on now. Rest the mouse on it to read it in
-    words.
+    small line, with a dot on now, once the number has changed during
+    the week. Rest the mouse on it to read it in words.
+  * 3.35.0: when the PC is very busy, Meowth's link to Discord gets slow
+    and its log fills with "can't keep up" lines. Smith no longer calls
+    that "a lot of warnings". It leaves one calm note for the morning
+    summary that says what it is.
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES
