@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.19.0** (run 20). Installed on this PC: see "Installed" below.
+**3.20.0** (run 21). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -192,6 +192,12 @@ Auditor (secrets and safety), Librarian (versions and backups).
   `exposure.does_nothing` matches only that exact command (tested against look-alikes such as `rem & calc.exe`).
 - Tests: 1 more.
 
+### Run 21: v3.20.0 (which way the score is heading)
+- Overview: a small mark next to the score, "Up 4 since yesterday" (green) or "Down 5 since yesterday" (red),
+  from the scores Smith writes to `logs\metrics.jsonl`. Nothing is shown when the score did not move or when
+  there is no number at least half a day old. New `api.score_change`.
+- Tests: 1 more (9 cases).
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -222,6 +228,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.17.0 | 590 | see Installed |
 | 3.18.0 | 591 | see Installed |
 | 3.19.0 | 592 | see Installed |
+| 3.20.0 | 593 | see Installed |
 
 ## Installed
 

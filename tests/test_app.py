@@ -402,6 +402,31 @@ class ConvenienceTests(EngineCase):
         self.assertNotIn(".bat", by_key["security.stray"]["detail"], "in the app the switch is a button")
         self.assertIn("If you switch watch-only off, I fix", by_key["security.stray"]["detail"])
 
+    def test_the_score_says_which_way_it_is_heading(self):
+        from smith import util
+
+        def metrics(*rows):
+            (self.home / "logs").mkdir(exist_ok=True)
+            (self.home / "logs" / "metrics.jsonl").write_text(
+                "".join(json.dumps({"ts": util.iso(NOW - back), "metric": "open_flags", "value": 3, **extra}) + "\n"
+                        for back, extra in rows), encoding="utf-8")
+        hour = 3600
+        self.assertIsNone(api.score_change(self.home, 64, NOW), "no file")
+        metrics((30 * hour, {"score": 61}), (26 * hour, {"score": 58}), (2 * hour, {"score": 70}))
+        self.assertEqual(api.score_change(self.home, 64, NOW), {"delta": 6, "words": "up 6 since yesterday"})
+        self.assertEqual(api.score_change(self.home, 50, NOW), {"delta": -8, "words": "down 8 since yesterday"})
+        self.assertIsNone(api.score_change(self.home, 58, NOW), "no change is not news")
+        metrics((14 * hour, {"score": 61}), (1 * hour, {"score": 64}))
+        self.assertEqual(api.score_change(self.home, 64, NOW), {"delta": 3, "words": "up 3 in the last 14 hours"})
+        metrics((2 * hour, {"score": 61}))
+        self.assertIsNone(api.score_change(self.home, 64, NOW), "two hours is not a trend")
+        metrics((30 * hour, {}), (2 * hour, {"score": 61}))
+        self.assertIsNone(api.score_change(self.home, 64, NOW), "older versions wrote no score")
+        metrics((200 * hour, {"score": 10}))
+        self.assertIsNone(api.score_change(self.home, 64, NOW), "a week-old number is not 'yesterday'")
+        (self.home / "logs" / "metrics.jsonl").write_text("not json\n{}\n", encoding="utf-8")
+        self.assertIsNone(api.score_change(self.home, 64, NOW))
+
     def test_ages_are_whole_everyday_units(self):
         day = 86400
         for seconds, words in ((0, "just now"), (89, "just now"), (90, "2 minutes"), (60 * 60, "60 minutes"),

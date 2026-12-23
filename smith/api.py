@@ -374,6 +374,43 @@ def history(home, days: float = 7, now: float | None = None, buckets: int = 56) 
     return out
 
 
+def score_change(home, value: int, now: float | None = None, hours: float = 24) -> dict | None:
+    """How the score moved against about a day ago: {"delta": +3, "words": "up 3 since yesterday"}, or None when
+    it did not move or nothing that old was written down (the score is in logs\\metrics.jsonl since 3.2.0)."""
+    import json
+    now = time.time() if now is None else now
+    try:
+        with open(HomeStore(home).path("logs", "metrics.jsonl"), "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - 200_000))
+            lines = fh.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    then = None
+    for line in lines:                               # oldest first: keep the last score written before the mark
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        ts = util.parse_iso(row.get("ts")) if isinstance(row, dict) else None
+        if ts is None or not isinstance(row.get("score"), (int, float)):
+            continue
+        if ts <= now - hours * 3600:
+            then = (ts, int(row["score"]))
+        elif then is None and ts <= now - hours * 1800:
+            then = (ts, int(row["score"]))            # nothing a full day old yet: the oldest that is half a day old
+            break
+        else:
+            break
+    if then is None or now - then[0] > 4 * hours * 3600:
+        return None
+    delta = int(value) - then[1]
+    if not delta:
+        return None
+    since = "since yesterday" if now - then[0] >= 20 * 3600 else f"in the last {age_short(now - then[0])}"
+    return {"delta": delta, "words": f"{'up' if delta > 0 else 'down'} {abs(delta)} {since}"}
+
+
 def history_when(hist: dict, length: int, index: int) -> str:
     """When column `index` of a history line with `length` columns ends, in words: 'now', 'today 3 PM', 'Tue 3 PM'.
 

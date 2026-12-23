@@ -432,6 +432,11 @@ class App:
         for text, col in ((("Watch-only" if s["watch_only"] else "Fixing on"), mode_color),
                           ("Discord connected" if "set up" in s["discord"].lower() else "Discord off", ui.LEVEL["info"])):
             chips.add(ui.Chip(chips, text, col))
+        moved = api.score_change(self.home, value) if s["ok"] else None
+        if moved:                                     # which way the score is heading
+            arrow = "\u25b2" if moved["delta"] > 0 else "\u25bc"
+            chips.add(ui.Chip(chips, f"{arrow} {moved['words'][0].upper()}{moved['words'][1:]}",
+                              ui.ACCENT if moved["delta"] > 0 else ui.LEVEL["critical"]))
         if self.fresh:
             chips.add(ui.Chip(chips, f"{len(self.fresh)} new since your last visit", ui.ACCENT))
         if s["ok"] and s["flags"]:
