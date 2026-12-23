@@ -25,7 +25,7 @@ $ErrorActionPreference='SilentlyContinue'
 $l=@(Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,OwningProcess)
 $ids=@($l | ForEach-Object { $_.OwningProcess } | Sort-Object -Unique)
 $p=@(Get-CimInstance Win32_Process | Where-Object { $ids -contains $_.ProcessId } | Select-Object ProcessId,Name,ExecutablePath,CommandLine)
-$t=@(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' } | ForEach-Object { [pscustomobject]@{ Name=$_.TaskName; Path=$_.TaskPath; Run=(@($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + [string]$_.Arguments).Trim() }) -join ' ; ') } })
+$t=@(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' } | ForEach-Object { [pscustomobject]@{ Name=$_.TaskName; Path=$_.TaskPath; Run=(@($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + [string]$_.Arguments).Trim() }) -join ' ; '); Dir=(@($_.Actions | ForEach-Object { [string]$_.WorkingDirectory } | Where-Object { $_ }) -join ' ; ') } })
 $r=@()
 foreach($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run','HKLM:\Software\Microsoft\Windows\CurrentVersion\Run','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'){ $i=Get-ItemProperty $k; if($i){ $i.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | ForEach-Object { $r += [pscustomobject]@{ Key=$k; Name=$_.Name; Run=[string]$_.Value } } } }
 [pscustomobject]@{ ok=$true; listeners=$l; procs=$p; tasks=$t; runkeys=$r } | ConvertTo-Json -Depth 4 -Compress
@@ -174,32 +174,34 @@ def autostarts(ctx, data: dict, mem: dict) -> list[dict]:
     now_set = {}
     for t in _rows(data.get("tasks")):
         ident = normalise(f"task:{t.get('Path') or ''}{t.get('Name') or ''}")
-        now_set[ident] = (str(t.get("Name") or "a task"), str(t.get("Run") or ""))
+        now_set[ident] = (str(t.get("Name") or "a task"), str(t.get("Run") or ""), str(t.get("Dir") or ""))
     for r in _rows(data.get("runkeys")):
         hive = "you" if str(r.get("Key", "")).upper().startswith("HKCU") else "everyone"
         ident = normalise(f"run:{hive}:{r.get('Name') or ''}")
-        now_set[ident] = (str(r.get("Name") or "a program"), str(r.get("Run") or ""))
+        now_set[ident] = (str(r.get("Name") or "a program"), str(r.get("Run") or ""), "")
 
     base = mem.get("autostart")
     if not isinstance(base, dict):            # the first round only remembers
-        mem["autostart"] = {k: normalise(cmd) for k, (_n, cmd) in now_set.items()}
+        mem["autostart"] = {k: normalise(cmd) for k, (_n, cmd, _d) in now_set.items()}
         mem["autostart_pending"] = {}
         return []
     pending = mem.setdefault("autostart_pending", {})
-    for ident, (name, cmd) in now_set.items():
+    for ident, (name, cmd, folder) in now_set.items():
         norm = normalise(cmd)
         if base.get(ident) == norm:
             pending.pop(ident, None)
             continue
         what = "new" if ident not in base else "changed"
         shown = show_command(cmd)
-        if _fleet_part(root, cmd):
+        # 3.7.0: a task that starts inside the fleet folder is a fleet task even when its command names no folder
+        # ("pythonw -B lookout.py" started in C:\AI Agent\Lookout\...). Before, those were called "not fleet programs".
+        if _fleet_part(root, cmd) or _fleet_part(root, folder.rstrip("\\") + "\\"):
             base[ident] = norm                 # the fleet's own tasks change with every update: told once, accepted
             pending.pop(ident, None)
             ctx.event(f"autostart.fleet.{util.sha(ident + norm)}", AGENT, "info",
                       f"A fleet task is {what}: {name}", f"It starts: `{shown}`")
         else:
-            pending[ident] = {"name": name, "what": what, "norm": norm, "shown": shown,
+            pending[ident] = {"name": name, "what": what, "norm": norm, "shown": shown, "folder": folder,
                               "since": pending.get(ident, {}).get("since", ctx.now)}
     for ident in [k for k in pending if k not in now_set]:
         del pending[ident]                     # it is gone again
@@ -209,7 +211,8 @@ def autostarts(ctx, data: dict, mem: dict) -> list[dict]:
         return []
     rows = sorted(pending.values(), key=lambda r: r["since"])
     n = len(rows)
-    lines = "\n".join(f"• {r['name']} ({r['what']}): `{r['shown']}`" for r in rows[:8])
+    lines = "\n".join(f"• {r['name']} ({r['what']}): `{r['shown']}`"
+                      + (f" started in {r['folder']}" if r.get("folder") else "") for r in rows[:8])
     return [dict(key="autostart.new", level="warning", count=n,
                  title=("Something new is set to start by itself" if n == 1
                         else f"{n} new things are set to start by themselves"),

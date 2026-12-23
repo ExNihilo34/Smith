@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.6.0** (run 7). Installed on this PC: see "Installed" below.
+**3.7.0** (run 8). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -96,6 +96,15 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Overview: stacked bar of the four kinds with a clickable legend.
 - Tests: 4 more.
 
+### Run 8: v3.7.0 (false alarm fixed, readable log)
+- Found on the live PC at 01:48: Smith warned "8 new things are set to start by themselves. These are not fleet
+  programs" about Lookout, NightShift, Seeker, Vault and four Hestia tasks. All eight start inside `C:\AI Agent`;
+  their command lines just do not name a folder. Smith now also reads each task's start folder, treats those as
+  fleet tasks (told once, for your information) and shows the start folder for the ones that really are outside.
+- Activity: the raw log box became "What happened", a readable list; routine "Look done" lines are counted, not
+  listed. The raw-log box was removed for that reason; "Open the full log" opens the file.
+- Tests: 6 more (2 exposure, 2 timeline, 1 window, 1 time words), 1 replaced.
+
 ## Test results
 
 | Version | Tests | Result |
@@ -108,6 +117,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.4.0 | 540 | see Installed |
 | 3.5.0 | 545 | see Installed |
 | 3.6.0 | 549 | see Installed |
+| 3.7.0 | 554 | see Installed |
 
 ## Installed
 

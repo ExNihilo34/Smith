@@ -142,16 +142,42 @@ class OtherActionsTests(EngineCase):
         self.assertEqual(cmd[3:], ["check", "--home", str(self.home.resolve())])
         self.assertTrue(cmd[2].endswith("run_smith.py"))
 
-    def test_the_log_tail_is_redacted_and_short(self):
-        (self.home / "logs").mkdir()
+    def write_log(self, lines):
+        (self.home / "logs").mkdir(exist_ok=True)
+        (self.home / "logs" / "smith.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_the_timeline_reads_like_news_and_counts_the_routine(self):
         hook = "https://discord.com/api/webhooks/123456789012345678/" + "A" * 60
-        rows = [f"line {i}" for i in range(500)] + [f"posted to {hook} **ok**"]
-        (self.home / "logs" / "smith.log").write_text("\n".join(rows) + "\n", encoding="utf-8")
-        tail = api.log_tail(self.home, 50)
-        self.assertEqual(len(tail), 50)
-        self.assertNotIn("A" * 60, tail[-1])
-        self.assertNotIn("**", tail[-1])
-        self.assertEqual(api.log_tail(self.home / "nowhere"), [])
+        stamp = lambda ago: time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(NOW - ago)) + ",123"
+        self.write_log([
+            f"{stamp(400000)} INFO smith: CRITICAL \U0001F534 **Smith**: A zip holds a copy of the token | It is in `x.zip`",
+            f"{stamp(7300)} INFO smith: Look 14118 done in 0.1 s: 20 finding(s), 1 new item(s), delivery: nothing to send",
+            f"{stamp(7200)} INFO smith: WARNING \U0001F7E0 **Morpheus**: Morpheus has gone quiet | Its last sign of life was {hook}",
+            f"{stamp(3600)} INFO smith: Look 14119 done: 20 finding(s)",
+            f"{stamp(1800)} WARNING smith.notify: Discord post failed: URLError",
+            f"{stamp(900)} INFO smith: CLEARED \u2705 **Morpheus**: cleared after 1.5 hours: Morpheus has gone quiet",
+            f"{stamp(60)} INFO smith: Owner paused Smith in the app",
+            "this line is no log line at all",
+        ])
+        story = api.timeline(self.home, 40, NOW)
+        self.assertEqual(story["looks"], 2)
+        self.assertEqual([i["level"] for i in story["items"]], ["note", "cleared", "warning", "warning", "critical"])
+        newest, cleared, failed, quiet, zipped = story["items"]
+        self.assertEqual((newest["who"], newest["title"]), ("Smith", "Owner paused Smith in the app"))
+        self.assertIn("no log line at all", newest["detail"], "a line that ran over joins the one before it")
+        self.assertEqual((cleared["who"], cleared["title"]), ("Morpheus", "cleared after 1.5 hours: Morpheus has gone quiet"))
+        self.assertEqual(failed["title"], "Discord post failed: URLError")
+        self.assertEqual(quiet["title"], "Morpheus has gone quiet")
+        self.assertNotIn("A" * 60, quiet["detail"])
+        self.assertEqual((zipped["title"], zipped["detail"]), ("A zip holds a copy of the token", "It is in x.zip"))
+        self.assertEqual(len(api.timeline(self.home, 2, NOW)["items"]), 2)
+        self.assertEqual(api.timeline(self.home / "nowhere"), {"items": [], "looks": 0})
+
+    def test_when_words_are_short_for_today_and_dated_for_older(self):
+        noon = time.mktime(time.strptime("2026-11-26 12:00:00", "%Y-%m-%d %H:%M:%S"))
+        self.assertEqual(api.when_words(noon - 3 * 3600, noon), "9:00 AM")
+        self.assertEqual(api.when_words(noon - 17 * 3600, noon), "Yesterday 7:00 PM")
+        self.assertEqual(api.when_words(noon - 4 * 86400 + 1800, noon), "Nov 22, 12:30 PM")
 
     def test_week_words_never_fail_on_missing_numbers(self):
         self.assertEqual(api.week_words({})[0], ("Looks this week", "0"))
@@ -632,6 +658,31 @@ class WindowTests(EngineCase):
         app.show("overview")
         app.open_filter("info")
         self.assertEqual((app.screen, app.flag_filter), ("flags", "info"))
+
+    def test_activity_shows_the_timeline_or_says_nothing_happened(self):
+        self.tick(some_flags, time.time())
+        app, _window = self.build()
+        app.refresh(force=True)
+        (self.home / "logs").mkdir(exist_ok=True)
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S") + ",001"
+        (self.home / "logs" / "smith.log").write_text(
+            f"{stamp} INFO smith: WARNING \U0001F7E0 **NineS**: NineS logged **errors** | 3 lines\n", encoding="utf-8")
+        app.show("activity")
+        words = []
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if child.winfo_class() == "Label":
+                    words.append(child.cget("text"))
+                walk(child)
+        walk(app.scroll.body)
+        self.assertIn("NineS logged errors", words)
+        self.assertIn("Worth a look", words)
+        (self.home / "logs" / "smith.log").write_text("", encoding="utf-8")
+        app.show("activity")
+        words.clear()
+        walk(app.scroll.body)
+        self.assertIn("Nothing has happened yet", words)
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

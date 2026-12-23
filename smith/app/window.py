@@ -735,22 +735,44 @@ class App:
                     side="left", fill="x", expand=True, padx=px(10))
         else:
             self._empty(body, "No numbers yet", "Check timings appear after Smith's first finished look.", "clock")
-        self._section(body, "Smith's log", "newest at the bottom")
-        lines = api.log_tail(self.home, 160)
-        card = self._card(body, fill=ui.FIELD, pad=12)
-        text = tk.Text(card.body, height=18, bg=ui.FIELD, fg="#a9c4ad", font=F["mono"], bd=0, highlightthickness=0, wrap="none",
-                       insertbackground=ui.FIELD, selectbackground=ui.ACCENT_DIM, selectforeground=ui.STRONG, padx=0, pady=0)
-        text.pack(fill="x")
-        text.tag_configure("critical", foreground=ui.LEVEL["critical"])
-        text.tag_configure("warning", foreground=ui.LEVEL["warning"])
-        text.tag_configure("cleared", foreground=ui.ACCENT)
-        text.tag_configure("dim", foreground=ui.FAINT)
-        for line in lines or ["The log is empty."]:
-            tag = "critical" if " CRITICAL " in line or " ERROR " in line else "warning" if " WARNING " in line else \
-                "cleared" if " CLEARED " in line else "dim" if " done" in line and "Look " in line else ""
-            text.insert("end", line + "\n", tag)
-        text.configure(state="disabled")
-        text.see("end")
+        self._timeline(body)
+
+    def _timeline(self, body):
+        """Smith's log as a list a person can read: what happened and when, newest first."""
+        story = api.timeline(self.home, 40)
+        looks = f"{story['looks']:,} routine looks in between are not listed" if story["looks"] else ""
+        self._section(body, "What happened", "newest first" + (f"  \u00b7  {looks}" if looks else ""))
+        if not story["items"]:
+            self._empty(body, "Nothing has happened yet", "Smith's news appears here: flags that opened or cleared, "
+                        "changes in the fleet, and what you did in this app.", "list")
+            return
+        card = self._card(body, pad=6)
+        colors = {"critical": ui.LEVEL["critical"], "warning": ui.LEVEL["warning"], "info": ui.LEVEL["info"],
+                  "cleared": ui.ACCENT, "note": ui.FAINT}
+        words = {"critical": "Look now", "warning": "Worth a look", "info": "For your information", "cleared": "Cleared",
+                 "note": "Note"}
+        for i, item in enumerate(story["items"]):
+            if i:
+                tk.Frame(card.body, bg=ui.LINE, height=1).pack(fill="x", padx=px(8))
+            row = tk.Frame(card.body, bg=ui.CARD)
+            row.pack(fill="x", padx=px(8), pady=px(7))
+            ui.label(row, item["when"], "small", ui.MUTED, width=18).pack(side="left", anchor="n")
+            ui.dot(row, colors[item["level"]], 8).pack(side="left", anchor="n", pady=(px(5), 0))
+            text = tk.Frame(row, bg=ui.CARD)
+            text.pack(side="left", fill="x", expand=True, padx=(px(10), 0))
+            head = tk.Frame(text, bg=ui.CARD)
+            head.pack(fill="x")
+            ui.label(head, item["who"], "bold", ui.STRONG if item["level"] != "note" else ui.MUTED).pack(side="left")
+            ui.label(head, words[item["level"]], "small", colors[item["level"]] if item["level"] != "note" else ui.FAINT
+                     ).pack(side="left", padx=(px(8), 0))
+            ui.label(text, item["title"], "body", ui.TEXT if item["level"] != "note" else ui.MUTED, wrap=True).pack(fill="x")
+            if item["detail"]:
+                detail = item["detail"] if len(item["detail"]) <= 220 else item["detail"][:217].rstrip() + "..."
+                ui.label(text, detail, "small", ui.MUTED, wrap=True).pack(fill="x", pady=(px(1), 0))
+        foot = tk.Frame(body, bg=ui.BG)
+        foot.pack(fill="x", pady=(px(8), 0))
+        ui.Button(foot, "Open the full log", lambda: self.open_path(self.home / "logs" / "smith.log"), "quiet", "doc",
+                  small=True, bg=ui.BG).pack(side="right")
 
     # ------------------------------------------------------------------ controls
     def _screen_controls(self, body):

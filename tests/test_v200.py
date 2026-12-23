@@ -317,6 +317,29 @@ class AutostartTests(ExposureCase):
         self.assertEqual([(f.kind, f.level) for f in ctx.findings], [("event", "info")])
         self.assertIn("Kelevra", ctx.findings[0].title)
 
+    def test_370_a_task_started_inside_the_fleet_folder_is_a_fleet_task(self):
+        self.look()
+        self.answer["tasks"] = [{"Name": "Lookout", "Path": "\\", "Run": "C:\\Python\\pythonw.exe -B lookout.py watch",
+                                 "Dir": f"{self.root}\\Lookout\\Lookout_v1.0.0"},
+                                {"Name": "Stranger", "Path": "\\", "Run": "C:\\Python\\pythonw.exe -B thing.py",
+                                 "Dir": "C:\\Users\\x\\Downloads"}]
+        ctx = self.look(NOW + 2000)
+        self.assertEqual(sorted((f.kind, f.level) for f in ctx.findings), [("event", "info"), ("flag", "warning")])
+        flag = self.find(ctx, "autostart.new")
+        self.assertIn("Stranger (new)", flag.detail)
+        self.assertIn("started in C:\\Users\\x\\Downloads", flag.detail)
+        self.assertNotIn("Lookout", flag.detail)
+
+    def test_370_tasks_that_waited_under_200_are_recognised_after_the_update(self):
+        self.look()
+        self.answer["tasks"] = [{"Name": "Vault", "Path": "\\", "Run": "C:\\Python\\pythonw.exe -B vault.py run"}]   # 2.0.0 saw no folder
+        self.assertIsNotNone(self.find(self.look(NOW + 2000), "autostart.new"))
+        self.answer["tasks"][0]["Dir"] = f"{self.root}\\Vault\\Vault_v1.0.0"
+        ctx = self.look(NOW + 4000)
+        self.assertIsNone(self.find(ctx, "autostart.new"))
+        self.assertEqual([(f.kind, f.level) for f in ctx.findings], [("event", "info")])
+        self.assertEqual([f for f in self.look(NOW + 6000).findings], [], "told once, then quiet")
+
     def test_an_entry_that_goes_away_stops_being_flagged(self):
         self.look()
         self.answer["runkeys"] = [{"Key": "HKLM:\\x", "Name": "Thing", "Run": "C:\\t.exe"}]

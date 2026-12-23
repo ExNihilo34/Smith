@@ -169,21 +169,66 @@ def filter_flags(flags: list, which: str) -> list:
     return list(flags)
 
 
-def log_tail(home, lines: int = 200) -> list[str]:
-    """The newest lines of Smith's own log, redacted once more, oldest first."""
+LOG_LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ (\w+) ([\w.]+): (.*)$")
+NEWS_LINE = re.compile(r"^(CRITICAL|WARNING|INFO|CLEARED)\s+\S*\s*\*\*(.+?)\*\*: (.*)$")
+ROUTINE_LINE = re.compile(r"^Look \d+ done")
+
+
+def when_words(ts: float, now: float) -> str:
+    """'1:48 AM' today, 'Yesterday 7:14 PM', otherwise 'Dec 22, 7:14 PM' (local time)."""
+    t, n = time.localtime(ts), time.localtime(now)
+    clock = time.strftime("%I:%M %p", t).lstrip("0")
+    if (t.tm_year, t.tm_yday) == (n.tm_year, n.tm_yday):
+        return clock
+    y = time.localtime(now - 86400)
+    if (t.tm_year, t.tm_yday) == (y.tm_year, y.tm_yday):
+        return "Yesterday " + clock
+    return time.strftime("%b ", t) + str(t.tm_mday) + ", " + clock
+
+
+def timeline(home, limit: int = 40, now: float | None = None) -> dict:
+    """Smith's log as a readable list, newest first: {"items": [{when, level, who, title, detail}], "looks": n}.
+
+    The routine "Look 123 done" lines are counted, not listed. level is critical, warning, info, cleared or note.
+    Everything is redacted once more on the way out."""
+    now = time.time() if now is None else now
     path = HomeStore(home).path("logs", "smith.log")
     try:
         with open(path, "rb") as fh:
             fh.seek(0, os.SEEK_END)
             size = fh.tell()
             fh.seek(max(0, size - 200_000))
-            text = fh.read().decode("utf-8", errors="replace")
+            rows = fh.read().decode("utf-8", errors="replace").splitlines()
     except OSError:
-        return []
-    rows = text.splitlines()
+        return {"items": [], "looks": 0}
     if size > 200_000:
         rows = rows[1:]
-    return [util.redact(plain(r)) for r in rows[-lines:]]
+    items, looks = [], 0
+    for raw in rows:
+        m = LOG_LINE.match(raw)
+        if not m:
+            if items and raw.strip() and not raw.startswith(" "):      # a message that ran over several lines
+                items[-1]["detail"] = (items[-1]["detail"] + " " + util.redact(plain(raw.strip()))).strip()
+            continue
+        stamp, log_level, _logger, message = m.groups()
+        if ROUTINE_LINE.match(message):
+            looks += 1
+            continue
+        try:
+            ts = time.mktime(time.strptime(stamp, "%Y-%m-%d %H:%M:%S"))
+        except (ValueError, OverflowError):
+            continue
+        news = NEWS_LINE.match(message)
+        if news:
+            level, who, rest = news.group(1).lower(), news.group(2), news.group(3)
+        else:
+            level = {"ERROR": "critical", "CRITICAL": "critical", "WARNING": "warning"}.get(log_level, "note")
+            who, rest = "Smith", message
+        title, _, detail = rest.partition(" | ")
+        items.append({"ts": ts, "when": when_words(ts, now), "level": level, "who": plain(who),
+                      "title": util.redact(plain(title)).strip(), "detail": util.redact(plain(detail)).strip().replace(" | ", "  \u00b7  ")})
+    items.reverse()
+    return {"items": items[:limit], "looks": looks}
 
 
 def history(home, days: float = 7, now: float | None = None, buckets: int = 56) -> dict:
