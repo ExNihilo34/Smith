@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.32.0** (run 33). Installed on this PC: see "Installed" below.
+**3.33.0** (run 34). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -316,6 +316,14 @@ Read as the reviewer, looking for what an unlucky or hostile input could do.
   Fleet screen, Overview and the 8 AM Discord summary all show.
 - `ITERATION_LOG.md` has tonight's entry.
 - Tests: 1 more.
+
+### Run 34: v3.33.0 (Sunday looks back)
+- An idea left open since 2.0.0 ("a weekly briefing with the score trend"). The daily Discord summary of a
+  Sunday now carries one extra line: "This week: the security score went up from 61 to 71. 23 flags opened,
+  20 cleared, 21 messages from me." No extra message, no new schedule. `[alerts] week_review_day` picks the day.
+- Smith keeps the day's last score in its telemetry from now on (`telemetry.day_set`), 35 days like the rest.
+  The line appears once two different days have a score, so the first one is due on Sunday 12-27.
+- Tests: 1 more (nine days of looks; only the Sunday summaries carry the line).
 
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).

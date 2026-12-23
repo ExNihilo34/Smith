@@ -1,1 +1,1 @@
-claude-overnight-rebuild | Smith 3.32.0: while Morpheus waits for a new Robinhood sign-in, its line on the Fleet screen and in the morning summary now says exactly that, instead of 'stopped early', which sounded like a crash.
+claude-overnight-rebuild | Smith 3.33.0: Sunday looks back. The morning summary in Discord gets one extra line on Sundays: how the security score moved over the week and how many flags opened and cleared. No extra message.

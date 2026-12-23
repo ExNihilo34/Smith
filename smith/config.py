@@ -17,6 +17,7 @@ DEFAULTS: dict = {
         "max_messages_per_day": 40,
         "daily_summary": True,
         "daily_summary_hour": 8,                  # local PC time
+        "week_review_day": 6,                     # the summary of this day looks back a week (0 = Monday, 6 = Sunday)
         "post_cleared": True,
     },
     "heartbeat": {

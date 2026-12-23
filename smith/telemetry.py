@@ -40,6 +40,35 @@ def day_max(state: dict, now: float, field: str, value: float) -> None:
     day[field] = round(max(day.get(field, 0), value), 4)
 
 
+def day_set(state: dict, now: float, field: str, value: float) -> None:
+    """The day's latest value of something that is a state, not a count (the security score)."""
+    _tele(state).setdefault("days", {}).setdefault(util.local_day(now), {})[field] = value
+
+
+def week_story(state: dict, now: float) -> str | None:
+    """One plain line about the last 7 days for the Sunday summary, or None while there is too little to compare.
+
+    3.33.0. "The score went from 61 to 71" needs the score of at least two different days."""
+    days = _tele(state).get("days", {})
+    keep = sorted(days)[-7:]
+    scores = [days[d]["score"] for d in keep if isinstance(days[d].get("score"), (int, float))]
+    if len(scores) < 2:
+        return None
+    first, last = int(scores[0]), int(scores[-1])
+    if last > first:
+        moved = f"went up from {first} to {last}"
+    elif last < first:
+        moved = f"went down from {first} to {last}"
+    else:
+        moved = f"stayed at {last}"
+    tot = week(state, now)
+
+    def n(count, one, many):
+        return f"{count} {one if count == 1 else many}"
+    return (f"**This week:** the security score {moved}. {n(tot['opened'], 'flag', 'flags')} opened, "
+            f"{tot['cleared']} cleared, {n(tot['posted'], 'message', 'messages')} from me.")
+
+
 def kind_of(key: str) -> str:
     """'security.zip_keys.ab12' -> 'security.zip_keys' (the first two parts name the kind)."""
     return ".".join(str(key).split(".")[:2])

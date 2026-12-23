@@ -453,6 +453,10 @@ def summary_text(ctx: Context, hello: bool) -> str:
     serious = [r for r in open_flags.values() if r["level"] in ("critical", "warning") and not r.get("accepted")]
     sc = triage.score(open_flags)
     lines.append(f"**Security score: {sc['value']}/100** ({sc['grade']}).")
+    if not hello and time.localtime(ctx.now).tm_wday == int(ctx.cfg["alerts"].get("week_review_day", 6)):
+        story = telemetry.week_story(ctx.state, ctx.now)      # 3.33.0: on Sundays, one line that looks back
+        if story:
+            lines.append(story)
     if serious:
         lines.append(f"**Open flags: {len(serious)}**")
         for rec in sorted(serious, key=lambda r: LEVELS[r["level"]])[:8]:
@@ -765,6 +769,7 @@ def _tick(store: HomeStore, root, now, notifier, checks) -> dict:
     items = decide(ctx)
     state["looks_total"] = state.get("looks_total", 0) + 1
     state["looks_since_summary"] = state.get("looks_since_summary", 0) + 1
+    telemetry.day_set(state, now, "score", triage.score(state.get("open", {}))["value"])
     delivery = deliver(ctx, items, notifier)
     state["last_tick"] = now
     if ctx.accepted_dirty:                        # keep what the owner accepted or took back while this look ran

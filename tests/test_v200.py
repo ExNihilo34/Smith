@@ -617,6 +617,28 @@ class PageAndBriefTests(EngineCase):
         self.assertIn("Security score: 75/100", hello)
         self.assertIn("Do next:", hello)
 
+    def test_3330_the_sunday_summary_looks_back_a_week_and_the_others_do_not(self):
+        crit = lambda c: c.flag("security.zip_token.a", "Smith", "critical", "T", "d", "a.zip")   # noqa: E731
+        self.tick(crit, NOW)
+        for i in range(1, 9 * 24):                           # nine days, one look an hour; the flag goes after two days
+            self.tick(crit if i < 48 else (lambda c: None), NOW + i * HOUR)
+        daily = [m for m in self.rec.messages if "daily summary" in m.lower() or "daily report" in m.lower()]
+        self.assertGreaterEqual(len(daily), 8)
+        sundays = [m for m in daily if "(Sun " in m.split("\n")[0]]
+        self.assertTrue(sundays, daily[0][:120])
+        for m in daily:
+            self.assertEqual("This week:" in m, m in sundays, m[:200])
+        self.assertIn("the security score went up from 75 to 100", sundays[-1])
+        self.assertIn("1 flag opened, 1 cleared", sundays[-1])
+        state = {"telemetry": {}}
+        self.assertIsNone(telemetry.week_story(state, NOW), "nothing to compare yet")
+        telemetry.day_set(state, NOW, "score", 80)
+        self.assertIsNone(telemetry.week_story(state, NOW), "one day is not a trend")
+        telemetry.day_set(state, NOW + 86400, "score", 80)
+        self.assertIn("stayed at 80", telemetry.week_story(state, NOW + 86400))
+        telemetry.day_set(state, NOW + 2 * 86400, "score", 64)
+        self.assertIn("went down from 80 to 64", telemetry.week_story(state, NOW + 2 * 86400))
+
     def test_the_brief_names_slow_checks_noise_and_flags_never_acted_on(self):
         self.tick(lambda c: None, NOW)
         crit = lambda ctx: ctx.flag("t.c", "Zapp", "critical", "Halted")
