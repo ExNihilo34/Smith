@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 2.0.0
+                                Version 3.0.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -9,7 +9,8 @@
    NEW IN 1.1.0: sections 9 and 10 at the end of this guide.
    NEW IN 1.1.2: section 11 (when agents are meant to run).
    NEW IN 2.0.0: section 12 (fewer alerts, accepting, the score, new checks,
-                 Smith's own page, weekly iterations).
+                 weekly iterations).
+   NEW IN 3.0.0: Smith's desktop app (open_smith.bat), see section 12.
 ==============================================================================
 
 Smith is the fleet's security agent. It replaces Cerberus: it watches
@@ -451,13 +452,25 @@ THE SCORE AND "DO NEXT"
     below that at risk. Health flags (an agent that is off) do not count.
   * "Do next": the three most useful things for you to do, most serious
     first, each with one plain instruction. It is in the daily summary, in
-    advice_smith.bat (with the reason for each) and on Smith's page.
+    advice_smith.bat (with the reason for each) and in the Smith app.
 
-SMITH'S OWN PAGE
-  * open_smith.bat opens dashboard.html: the score, do next, every open
-    flag with its details and advice, what you accepted, the agents, the
-    last 7 days and how long each check takes. It is one file inside the
-    Smith folder, uses no internet and reloads itself every minute.
+SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
+  * open_smith.bat opens a real window on your desktop. Nothing opens in a
+    browser any more, and it uses no internet. It refreshes by itself.
+  * Overview: the security score, one plain sentence about where you stand,
+    the three things to do next and the state of every agent.
+  * Flags: every open flag. Click one to read why it matters, what to do
+    and what Smith saw. "I know, stop reminding me" accepts it; "Quiet for
+    7 / 30 days" accepts it for a while; under Accepted you take it back.
+    A click answers at once; you do not have to wait for the next look.
+  * Fleet: each agent with its version and what it is doing.
+  * Activity: this week's numbers, how long each check takes, Smith's log.
+  * Controls: Look now (posts nothing), Pause and Resume, the watch-only
+    switch, Approve startup items, Self-check, Send a test message. The
+    risky ones ask "are you sure" first.
+  * About: the user guide, the Smith folder and the log folder.
+  * Keys: Ctrl+1 to Ctrl+6 switch screens, F5 reads the newest look.
+  * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES
   * Listeners (every 30 minutes): fleet programs that accept connections

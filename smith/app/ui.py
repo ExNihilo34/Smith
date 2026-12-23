@@ -1,0 +1,445 @@
+"""The look of Smith's desktop app: colours, type, smooth-edged shapes and the few custom controls.
+
+Native Tk only (standard library). Tk draws jagged curves on Windows, so the round shapes here (the score
+ring, card corners, dots) are computed pixel by pixel with soft edges and shown as small images.
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+import tkinter as tk
+import tkinter.font as tkfont
+
+# ---------------------------------------------------------------------------- theme (Smith's green on near-black)
+BG = "#0b0f0c"
+SIDE = "#0e1410"
+CARD = "#121814"
+CARD_HI = "#18211b"
+FIELD = "#0d120f"
+LINE = "#1f2a22"
+LINE_HI = "#2c3b30"
+TEXT = "#d7e3d8"
+STRONG = "#ffffff"
+MUTED = "#7f9884"
+FAINT = "#4f6354"
+ACCENT = "#7dff9a"
+ACCENT_HI = "#a4ffb8"
+ACCENT_DIM = "#1d3a26"
+LEVEL = {"critical": "#ff5c5c", "warning": "#ffb347", "info": "#6cb6ff", "ok": ACCENT, "off": "#5d7262"}
+LEVEL_DIM = {"critical": "#3a1a1a", "warning": "#3a2a14", "info": "#16283a", "ok": ACCENT_DIM, "off": "#1a221c"}
+
+# Segoe Fluent Icons / Segoe MDL2 Assets code points (the icon fonts that ship with Windows)
+GLYPH = {"home": "\uE80F", "flag": "\uE7C1", "fleet": "\uE9D9", "pulse": "\uE9D9", "people": "\uE716", "tools": "\uE90F",
+         "info": "\uE946", "refresh": "\uE72C", "ok": "\uE73E", "undo": "\uE7A7", "play": "\uE768", "pause": "\uE769",
+         "shield": "\uEA18", "warn": "\uE7BA", "error": "\uEA39", "folder": "\uE8B7", "doc": "\uE8A5", "bulb": "\uEA80",
+         "clock": "\uE823", "send": "\uE724", "search": "\uE721", "chev": "\uE76C", "down": "\uE70D", "up": "\uE70E",
+         "heart": "\uEB52", "list": "\uE8FD", "lock": "\uE72E", "close": "\uE711", "activity": "\uE9D2", "robot": "\uE99A",
+         "copy": "\uE8C8", "eye": "\uE7B3", "wrench": "\uE90F", "health": "\uE95E", "history": "\uE81C"}
+
+S = 1.0                     # pixel scale for this screen (1.0 at 96 dpi), set by init()
+F: dict = {}                # named fonts, set by init()
+_IMG: dict = {}             # image cache, lives as long as the window
+
+
+def px(n: float) -> int:
+    return max(1, int(round(n * S)))
+
+
+def dpi_aware() -> None:
+    """Ask Windows for sharp text on high-resolution screens. Must run before the window exists."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except Exception:
+            ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+
+
+def init(root: tk.Misc) -> None:
+    global S
+    _IMG.clear()                    # images belong to one window; a new window starts clean
+    try:
+        S = max(1.0, min(3.0, root.winfo_fpixels("1i") / 96.0))
+    except tk.TclError:
+        S = 1.0
+    have = set(tkfont.families(root))
+
+    def pick(*names):
+        return next((n for n in names if n in have), "TkDefaultFont")
+
+    text = pick("Segoe UI Variable Text", "Segoe UI")
+    disp = pick("Segoe UI Variable Display", "Segoe UI")
+    semi = pick("Segoe UI Variable Display Semib", "Segoe UI Semibold", "Segoe UI")
+    num = pick("Bahnschrift SemiBold", "Bahnschrift", "Segoe UI Semibold", "Segoe UI")
+    mono = pick("Cascadia Mono", "Cascadia Code", "Consolas", "Courier New")
+    icon = pick("Segoe Fluent Icons", "Segoe MDL2 Assets")
+    F.clear()
+    F.update({
+        "body": (text, 10), "small": (text, 9), "tiny": (text, 8), "bold": (semi, 10), "h1": (semi, 20), "h2": (semi, 13),
+        "h3": (semi, 11), "cap": (semi, 8), "num": (num, 40), "stat": (num, 20), "mono": (mono, 9), "brand": (num, 15),
+        "icon": (icon, 12), "icon_s": (icon, 10), "icon_l": (icon, 16), "nav": (text, 10), "nav_on": (semi, 10),
+        "has_icons": icon != "TkDefaultFont",
+    })
+
+
+def dark_window(win: tk.Misc) -> None:
+    """Dark title bar in Smith's colours (Windows 11; quietly does nothing elsewhere)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+        win.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+        dwm = ctypes.windll.dwmapi.DwmSetWindowAttribute
+
+        def put(attr, value):
+            v = wintypes.DWORD(value)
+            dwm(wintypes.HWND(hwnd), wintypes.DWORD(attr), ctypes.byref(v), ctypes.sizeof(v))
+
+        def colorref(hex_color):
+            r, g, b = rgb(hex_color)
+            return r | (g << 8) | (b << 16)
+
+        put(20, 1)                     # DWMWA_USE_IMMERSIVE_DARK_MODE
+        put(35, colorref(BG))          # DWMWA_CAPTION_COLOR
+        put(34, colorref(LINE))        # DWMWA_BORDER_COLOR
+        put(36, colorref(MUTED))       # DWMWA_TEXT_COLOR
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------- soft-edged shapes
+def rgb(color: str) -> tuple[int, int, int]:
+    color = color.lstrip("#")
+    return int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16)
+
+
+def mix(a: str, b: str, t: float) -> str:
+    """Colour a blended toward b by t (0..1)."""
+    t = 0.0 if t < 0 else 1.0 if t > 1 else t
+    ar, ag, ab = rgb(a)
+    br, bg_, bb = rgb(b)
+    return f"#{int(ar + (br - ar) * t + .5):02x}{int(ag + (bg_ - ag) * t + .5):02x}{int(ab + (bb - ab) * t + .5):02x}"
+
+
+def _clamp(v: float) -> float:
+    return 0.0 if v < 0 else 1.0 if v > 1 else v
+
+
+def ring_rows(size: int, thick: float, frac: float, fg: str, track: str, bg: str) -> list[list[str]]:
+    """Pixel rows of a progress ring that starts at the top and runs clockwise, with round ends."""
+    frac = _clamp(frac)
+    c = size / 2.0
+    rmid = c - thick / 2.0 - 1.0
+    half = thick / 2.0
+    sweep = frac * 2 * math.pi
+    ex, ey = c + rmid * math.sin(sweep), c - rmid * math.cos(sweep)
+    sx, sy = c, c - rmid
+    full = frac >= 0.999
+    rows = []
+    for y in range(size):
+        dy = y + 0.5 - c
+        row = []
+        for x in range(size):
+            dx = x + 0.5 - c
+            d = math.hypot(dx, dy)
+            ann = _clamp(half - abs(d - rmid) + 0.5)
+            if ann <= 0:
+                row.append(bg)
+                continue
+            col = mix(bg, track, ann)
+            if frac > 0:
+                if full:
+                    cov = ann
+                else:
+                    t = math.atan2(dx, -dy)
+                    if t < 0:
+                        t += 2 * math.pi
+                    cov = ann if t <= sweep else 0.0
+                    if cov < 1:
+                        cap = max(_clamp(half - math.hypot(x + 0.5 - sx, y + 0.5 - sy) + 0.5),
+                                  _clamp(half - math.hypot(x + 0.5 - ex, y + 0.5 - ey) + 0.5))
+                        cov = max(cov, cap)
+                if cov > 0:
+                    col = mix(col, fg, cov)
+            row.append(col)
+        rows.append(row)
+    return rows
+
+
+def corner_rows(r: int, fill: str, border: str, bg: str, quad: str) -> list[list[str]]:
+    """One rounded corner (r x r pixels) of a filled box with a 1-pixel border. quad: nw, ne, sw, se."""
+    rows = []
+    for y in range(r):
+        row = []
+        for x in range(r):
+            d = math.hypot(x + 0.5 - r, y + 0.5 - r)
+            outer = _clamp(r - d + 0.5)
+            inner = _clamp(r - 1.0 - d + 0.5)
+            row.append(mix(mix(bg, border, outer), fill, inner))
+        rows.append(row)
+    if quad in ("ne", "se"):
+        rows = [list(reversed(row)) for row in rows]
+    if quad in ("sw", "se"):
+        rows = list(reversed(rows))
+    return rows
+
+
+def dot_rows(size: int, color: str, bg: str, halo: str | None = None) -> list[list[str]]:
+    c = size / 2.0
+    r = c * (0.55 if halo else 0.92)
+    rows = []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            d = math.hypot(x + 0.5 - c, y + 0.5 - c)
+            col = bg
+            if halo:
+                col = mix(col, halo, _clamp(c - d + 0.5))
+            row.append(mix(col, color, _clamp(r - d + 0.5)))
+        rows.append(row)
+    return rows
+
+
+def image(master: tk.Misc, key: tuple, make) -> tk.PhotoImage:
+    """A cached image built from pixel rows."""
+    img = _IMG.get(key)
+    if img is None:
+        rows = make()
+        img = tk.PhotoImage(master=master, width=len(rows[0]), height=len(rows))
+        img.put(" ".join("{" + " ".join(row) + "}" for row in rows))
+        _IMG[key] = img
+    return img
+
+
+def ring_image(master, size, thick, frac, fg, track=LINE, bg=CARD):
+    frac = round(_clamp(frac), 2)
+    return image(master, ("ring", size, thick, frac, fg, track, bg), lambda: ring_rows(size, thick, frac, fg, track, bg))
+
+
+def dot_image(master, size, color, bg, halo=None):
+    return image(master, ("dot", size, color, bg, halo), lambda: dot_rows(size, color, bg, halo))
+
+
+def app_icon(master, size=64):
+    return image(master, ("icon", size), lambda: ring_rows(size, size * 0.17, 0.78, ACCENT, "#1f3a28", BG))
+
+
+def score_color(value: int) -> str:
+    return ACCENT if value >= 90 else "#c8f07a" if value >= 70 else LEVEL["warning"] if value >= 50 else LEVEL["critical"]
+
+
+# ---------------------------------------------------------------------------- controls
+class RoundBox(tk.Canvas):
+    """A rounded, bordered box drawn on a canvas. Cards and buttons are built from it."""
+
+    def __init__(self, master, fill=CARD, border=LINE, bg=BG, radius=12, **kw):
+        super().__init__(master, bg=bg, highlightthickness=0, bd=0, **kw)
+        self.fill, self.border, self.outer, self.radius = fill, border, bg, px(radius)
+        self._size = (0, 0)
+        self.bind("<Configure>", self._on_size, add="+")
+
+    def _on_size(self, event):
+        if (event.width, event.height) != self._size:
+            self._size = (event.width, event.height)
+            self.paint()
+
+    def recolor(self, fill=None, border=None):
+        self.fill = fill or self.fill
+        self.border = border or self.border
+        self.paint()
+
+    def paint(self):
+        w, h = self._size
+        r = min(self.radius, max(1, w // 2), max(1, h // 2))
+        self.delete("box")
+        if w < 2 or h < 2:
+            return
+        f, b = self.fill, self.border
+        self.create_rectangle(r, 0, w - r, h, fill=f, outline="", tags="box")
+        self.create_rectangle(0, r, w, h - r, fill=f, outline="", tags="box")
+        for quad, x, y in (("nw", 0, 0), ("ne", w - r, 0), ("sw", 0, h - r), ("se", w - r, h - r)):
+            img = image(self, ("corner", r, f, b, self.outer, quad), lambda q=quad: corner_rows(r, f, b, self.outer, q))
+            self.create_image(x, y, image=img, anchor="nw", tags="box")
+        self.create_line(r, 0, w - r, 0, fill=b, tags="box")
+        self.create_line(r, h - 1, w - r, h - 1, fill=b, tags="box")
+        self.create_line(0, r, 0, h - r, fill=b, tags="box")
+        self.create_line(w - 1, r, w - 1, h - r, fill=b, tags="box")
+        self.tag_lower("box")
+
+
+class Card(RoundBox):
+    """A rounded panel. Put content into .body (an ordinary frame). Its height follows the content."""
+
+    def __init__(self, master, fill=CARD, border=LINE, bg=BG, radius=12, pad=16, accent=None, **kw):
+        super().__init__(master, fill=fill, border=border, bg=bg, radius=radius, height=px(40), **kw)
+        self.pad = px(pad)
+        self.accent = accent
+        self.body = tk.Frame(self, bg=fill)
+        self._win = self.create_window(self.pad, self.pad, window=self.body, anchor="nw")
+        self.body.bind("<Configure>", self._fit, add="+")
+        self.bind("<Configure>", self._stretch, add="+")
+
+    def _fit(self, _event=None):
+        want = self.body.winfo_reqheight() + 2 * self.pad
+        if int(self.cget("height")) != want:
+            self.configure(height=want)
+
+    def _stretch(self, event):
+        self.itemconfigure(self._win, width=max(10, event.width - 2 * self.pad))
+
+    def paint(self):
+        super().paint()
+        self.delete("accent")
+        if self.accent:
+            w, h = self._size
+            r = self.radius
+            self.create_line(px(3), r, px(3), h - r, fill=self.accent, width=px(3), capstyle="round", tags="accent")
+
+
+class Button(RoundBox):
+    """A rounded button with an optional icon. kind: primary, ghost, quiet, danger."""
+
+    KINDS = {
+        "primary": (ACCENT, ACCENT, BG, ACCENT_HI, ACCENT_HI),
+        "ghost": (CARD_HI, LINE_HI, TEXT, "#1f2b23", "#3a4e40"),
+        "quiet": (None, None, MUTED, CARD_HI, LINE_HI),
+        "danger": (LEVEL_DIM["critical"], "#5a2626", "#ffb0b0", "#4a1f1f", LEVEL["critical"]),
+    }
+
+    def __init__(self, master, text, command=None, kind="ghost", glyph=None, bg=CARD, small=False):
+        fill, border, fg, hover, hover_border = self.KINDS[kind]
+        fill, border = fill or bg, border or bg
+        font = F["small"] if small else F["bold"]
+        tf = tkfont.Font(font=font)
+        gf = tkfont.Font(font=F["icon_s"])
+        show_glyph = bool(glyph and F.get("has_icons"))
+        tw = tf.measure(text) if text else 0
+        gw = gf.measure(GLYPH.get(glyph, "")) + (px(7) if text else 0) if show_glyph else 0
+        hpad, height = px(11 if small else 15), px(27 if small else 34)
+        super().__init__(master, fill=fill, border=border, bg=bg, radius=7 if small else 9,
+                         width=tw + gw + 2 * hpad, height=height, cursor="hand2", takefocus=1)
+        self._colors = (fill, border, hover, hover_border)
+        self.command, self.enabled = command, True
+        x = hpad
+        if show_glyph:
+            self.create_text(x, height // 2 + px(1), text=GLYPH[glyph], font=F["icon_s"], fill=fg, anchor="w", tags="label")
+            x += gw
+        if text:
+            self.create_text(x, height // 2, text=text, font=font, fill=fg, anchor="w", tags="label")
+        self._fg = fg
+        self.bind("<Enter>", lambda _e: self.enabled and self.recolor(self._colors[2], self._colors[3]))
+        self.bind("<Leave>", lambda _e: self.recolor(self._colors[0], self._colors[1]))
+        self.bind("<ButtonRelease-1>", self._click)
+        self.bind("<Return>", self._click)
+        self.bind("<space>", self._click)
+        self.bind("<FocusIn>", lambda _e: self.recolor(border=ACCENT))
+        self.bind("<FocusOut>", lambda _e: self.recolor(self._colors[0], self._colors[1]))
+
+    def paint(self):
+        super().paint()
+        self.tag_raise("label")
+
+    def set_enabled(self, on: bool):
+        self.enabled = on
+        self.configure(cursor="hand2" if on else "arrow")
+        self.itemconfigure("label", fill=self._fg if on else FAINT)
+
+    def _click(self, event):
+        if not self.enabled or not self.command:
+            return
+        if event.type == tk.EventType.ButtonRelease and not (0 <= event.x <= self.winfo_width() and 0 <= event.y <= self.winfo_height()):
+            return
+        self.command()
+
+
+class Chip(RoundBox):
+    """A small coloured tag such as 'Look now'."""
+
+    def __init__(self, master, text, color, bg=CARD, dim=None):
+        tf = tkfont.Font(font=F["cap"])
+        w, h = tf.measure(text) + px(18), px(20)
+        fill = dim or mix(bg, color, 0.16)
+        super().__init__(master, fill=fill, border=mix(bg, color, 0.38), bg=bg, radius=10, width=w, height=h)
+        self.create_text(w // 2, h // 2, text=text, font=F["cap"], fill=color, tags="label")
+
+    def paint(self):
+        super().paint()
+        self.tag_raise("label")
+
+
+def label(master, text="", font="body", fg=TEXT, bg=None, wrap=False, **kw) -> tk.Label:
+    """A text label. wrap=True makes it re-flow to the width it is given."""
+    kw.setdefault("anchor", "w")
+    lab = tk.Label(master, text=text, font=F[font], fg=fg, bg=bg or master.cget("bg"), justify="left",
+                   bd=0, padx=0, pady=0, **kw)
+    if wrap:
+        lab.bind("<Configure>", lambda e, w=lab: w.winfo_width() > 20 and int(w.cget("wraplength")) != e.width
+                 and w.configure(wraplength=e.width), add="+")
+    return lab
+
+
+def glyph(master, name, color=MUTED, size="icon", bg=None) -> tk.Label:
+    text = GLYPH.get(name, "") if F.get("has_icons") else ""
+    return tk.Label(master, text=text, font=F[size], fg=color, bg=bg or master.cget("bg"), bd=0, padx=0, pady=0)
+
+
+def dot(master, color, size=10, bg=None, halo=True) -> tk.Label:
+    bg = bg or master.cget("bg")
+    img = dot_image(master, px(size + (8 if halo else 0)), color, bg, mix(bg, color, 0.22) if halo else None)
+    return tk.Label(master, image=img, bg=bg, bd=0)
+
+
+class Scroll(tk.Frame):
+    """A vertically scrolling area with a slim scrollbar in Smith's colours. Put content into .body."""
+
+    def __init__(self, master, bg=BG):
+        super().__init__(master, bg=bg)
+        self.canvas = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0)
+        self.bar = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0, width=px(10))
+        self.bar.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
+        self.body = tk.Frame(self.canvas, bg=bg)
+        self._win = self.canvas.create_window(0, 0, window=self.body, anchor="nw")
+        self.body.bind("<Configure>", self._changed)
+        self.canvas.bind("<Configure>", self._resized)
+        self.canvas.configure(yscrollcommand=self._thumb)
+        self.bar.bind("<B1-Motion>", self._drag)
+        self.bar.bind("<Button-1>", self._drag)
+        self._span = (0.0, 1.0)
+
+    def _changed(self, _event=None):
+        self.canvas.configure(scrollregion=(0, 0, self.body.winfo_reqwidth(), self.body.winfo_reqheight()))
+
+    def _resized(self, event):
+        self.canvas.itemconfigure(self._win, width=event.width)
+
+    def _thumb(self, first, last):
+        first, last = float(first), float(last)
+        self._span = (first, last)
+        self.bar.delete("all")
+        if last - first >= 0.999:
+            return
+        h = self.bar.winfo_height()
+        w = self.bar.winfo_width()
+        y0, y1 = int(first * h) + px(2), max(int(last * h) - px(2), int(first * h) + px(24))
+        self.bar.create_line(w // 2, y0 + px(2), w // 2, y1 - px(2), fill=LINE_HI, width=px(4), capstyle="round")
+
+    def _drag(self, event):
+        first, last = self._span
+        h = max(1, self.bar.winfo_height())
+        self.canvas.yview_moveto(max(0.0, event.y / h - (last - first) / 2))
+
+    def wheel(self, delta: int):
+        first, last = self._span
+        if last - first < 0.999:
+            self.canvas.yview_scroll(-1 if delta > 0 else 1, "units")
+
+    def top(self):
+        self.canvas.yview_moveto(0)

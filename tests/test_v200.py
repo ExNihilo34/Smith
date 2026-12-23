@@ -4,7 +4,7 @@ import io
 import json
 import contextlib
 
-from smith import advice, cli, dashboard, engine, telemetry, triage
+from smith import advice, cli, engine, telemetry, triage
 from smith.checks import deps, exposure, leaks, security
 from tests.helpers import NOW, FleetCase
 from tests.test_engine import Recorder, checks_from
@@ -458,16 +458,10 @@ class DepsTests(FleetCase):
 
 
 class PageAndBriefTests(EngineCase):
-    def test_the_page_shows_score_steps_and_escapes_everything(self):
+    def test_the_browser_page_of_200_is_gone_and_a_leftover_is_removed(self):
+        (self.home / "dashboard.html").write_text("old page", encoding="utf-8")
         self.tick(lambda c: None, NOW)
-        self.tick(lambda c: c.flag("security.zip_token.a", "Smith", "critical", "bad <script>alert(1)</script>", "d", "a.zip"), NOW + 120)
-        page = (self.home / "dashboard.html").read_text(encoding="utf-8")
-        self.assertIn("Do next", page)
-        self.assertIn(">75<", page)
-        self.assertNotIn("<script>", page)
-        self.assertNotIn("http://", page)
-        self.assertNotIn("https://", page)
-        self.assertEqual(dashboard.render({}), dashboard.render({}))
+        self.assertFalse((self.home / "dashboard.html").exists())
 
     def test_the_summary_carries_the_score_and_the_next_steps(self):
         self.tick(lambda c: c.flag("security.zip_token.a", "Smith", "critical", "T", "d", "a.zip"), NOW)

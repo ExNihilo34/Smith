@@ -1,0 +1,703 @@
+"""Smith's desktop app (new in 3.0.0): a native window instead of the old browser page.
+
+Start it with open_smith.bat, or: pythonw run_smith.py app --home <Smith folder>.
+It shows what the last look found and lets the owner act on it. All reading and changing goes through smith.api.
+"""
+
+from __future__ import annotations
+
+import os
+import queue
+import sys
+import threading
+import time
+import tkinter as tk
+from pathlib import Path
+
+from smith import __version__, api
+from smith.app import ui
+from smith.app.ui import F, px
+
+TITLE = "Smith"
+SCREENS = (("overview", "Overview", "home"), ("flags", "Flags", "flag"), ("fleet", "Fleet", "people"),
+           ("activity", "Activity", "activity"), ("controls", "Controls", "tools"), ("about", "About", "info"))
+FILTERS = (("open", "Open"), ("critical", "Look now"), ("warning", "Worth a look"), ("info", "For your information"),
+           ("accepted", "Accepted"))
+STATE_WORD = {"ok": "Running", "off": "Off by schedule", "missed": "Missed its run", "quiet": "Gone quiet",
+              "down": "Not running", "stale": "Gone quiet", "unknown": "Unknown"}
+STATE_LEVEL = {"ok": "ok", "off": "off", "missed": "warning", "quiet": "warning", "stale": "warning", "down": "critical"}
+
+
+def already_open() -> bool:
+    """True when another Smith window exists; that window is brought to the front."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\SmithDesktopApp")
+        if ctypes.windll.kernel32.GetLastError() != 183:          # ERROR_ALREADY_EXISTS
+            return False
+        hwnd = ctypes.windll.user32.FindWindowW(None, TITLE)
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 9)              # SW_RESTORE
+            ctypes.windll.user32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:
+        return False
+
+
+class App:
+    def __init__(self, home, start: str = "overview", visible: bool = True):
+        self.home = Path(home)
+        ui.dpi_aware()
+        self.root = tk.Tk()
+        if not visible:
+            self.root.withdraw()
+        self.root.title(TITLE)
+        ui.init(self.root)
+        self.root.configure(bg=ui.BG)
+        w, h = px(1120), px(740)
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        w, h = min(w, sw - px(80)), min(h, sh - px(120))
+        self.root.geometry(f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - px(20))}")
+        self.root.minsize(px(860), px(560))
+        try:
+            self.root.iconphoto(True, ui.app_icon(self.root, 64), ui.app_icon(self.root, 32))
+        except tk.TclError:
+            pass
+        ui.dark_window(self.root)
+
+        self.snap = api.snapshot(self.home)
+        self.screen = start if start in {s[0] for s in SCREENS} else "overview"
+        self.flag_filter = "open"
+        self.expanded: set = set()
+        self.output = ("", "Nothing has been run yet. Choose an action above and its words appear here.")
+        self.busy = ""
+        self.jobs: queue.Queue = queue.Queue()
+        self._toast_after = None
+        self._nav: dict = {}
+
+        self._build_frame()
+        self.show(self.screen)
+        self.root.bind_all("<MouseWheel>", self._wheel)
+        self.root.bind("<F5>", lambda _e: self.refresh(force=True))
+        for i, (name, _t, _g) in enumerate(SCREENS, 1):
+            self.root.bind(f"<Control-Key-{i}>", lambda _e, n=name: self.show(n))
+        self.root.after(1500, self._poll)
+        self.root.after(150, self._drain)
+
+    # ------------------------------------------------------------------ frame: sidebar, header, content, toast
+    def _build_frame(self):
+        side = tk.Frame(self.root, bg=ui.SIDE, width=px(216))
+        side.pack(side="left", fill="y")
+        side.pack_propagate(False)
+        tk.Frame(self.root, bg=ui.LINE, width=1).pack(side="left", fill="y")
+        brand = tk.Frame(side, bg=ui.SIDE)
+        brand.pack(fill="x", padx=px(20), pady=(px(22), px(26)))
+        tk.Label(brand, image=ui.image(brand, ("brand", px(30)), lambda: ui.ring_rows(px(30), px(5), 0.78, ui.ACCENT, "#1f3a28", ui.SIDE)),
+                 bg=ui.SIDE, bd=0).pack(side="left")
+        names = tk.Frame(brand, bg=ui.SIDE)
+        names.pack(side="left", padx=(px(11), 0))
+        ui.label(names, "SMITH", "brand", ui.STRONG).pack(anchor="w")
+        ui.label(names, "security agent", "tiny", ui.MUTED).pack(anchor="w")
+        for name, title, glyph in SCREENS:
+            self._nav[name] = self._nav_item(side, name, title, glyph)
+        foot = tk.Frame(side, bg=ui.SIDE)
+        foot.pack(side="bottom", fill="x", padx=px(20), pady=px(18))
+        row = tk.Frame(foot, bg=ui.SIDE)
+        row.pack(fill="x")
+        self._foot_dot = tk.Label(row, bg=ui.SIDE, bd=0)
+        self._foot_dot.pack(side="left")
+        self._foot_state = ui.label(row, "", "bold", ui.TEXT)
+        self._foot_state.pack(side="left", padx=(px(6), 0))
+        self._foot_when = ui.label(foot, "", "tiny", ui.MUTED)
+        self._foot_when.pack(anchor="w", pady=(px(3), 0))
+
+        main = tk.Frame(self.root, bg=ui.BG)
+        main.pack(side="left", fill="both", expand=True)
+        head = tk.Frame(main, bg=ui.BG)
+        head.pack(fill="x", padx=px(30), pady=(px(24), px(6)))
+        titles = tk.Frame(head, bg=ui.BG)
+        titles.pack(side="left", fill="x", expand=True)
+        self._title = ui.label(titles, "", "h1", ui.STRONG)
+        self._title.pack(anchor="w")
+        self._subtitle = ui.label(titles, "", "body", ui.MUTED)
+        self._subtitle.pack(anchor="w", pady=(px(2), 0))
+        self._actions = tk.Frame(head, bg=ui.BG)
+        self._actions.pack(side="right", anchor="n", pady=(px(4), 0))
+        self._toast = tk.Frame(main, bg=ui.BG, height=px(34))
+        self._toast.pack(side="bottom", fill="x", padx=px(30), pady=(0, px(10)))
+        self._toast.pack_propagate(False)
+        self._toast_label = ui.label(self._toast, "", "small", ui.MUTED)
+        self._toast_label.pack(side="left")
+        self.scroll = ui.Scroll(main)
+        self.scroll.pack(fill="both", expand=True, padx=(px(30), px(12)), pady=(px(10), 0))
+
+    def _nav_item(self, side, name, title, glyph):
+        row = tk.Frame(side, bg=ui.SIDE, cursor="hand2")
+        row.pack(fill="x", padx=px(10), pady=px(1))
+        bar = tk.Frame(row, bg=ui.SIDE, width=px(3))
+        bar.pack(side="left", fill="y", pady=px(8))
+        icon = ui.glyph(row, glyph, ui.MUTED, "icon")
+        icon.pack(side="left", padx=(px(10), px(11)), pady=px(9))
+        text = ui.label(row, title, "nav", ui.TEXT)
+        text.pack(side="left")
+        badge = ui.label(row, "", "cap", ui.MUTED)
+        badge.pack(side="right", padx=px(10))
+        parts = (row, icon, text, badge)
+
+        def paint(hover=False):
+            on = self.screen == name
+            bg = ui.CARD_HI if on else (ui.CARD if hover else ui.SIDE)
+            for wdg in parts:
+                wdg.configure(bg=bg)
+            bar.configure(bg=ui.ACCENT if on else bg)
+            icon.configure(fg=ui.ACCENT if on else ui.MUTED)
+            text.configure(fg=ui.STRONG if on else ui.TEXT, font=F["nav_on" if on else "nav"])
+
+        for wdg in parts:
+            wdg.bind("<Button-1>", lambda _e: self.show(name))
+            wdg.bind("<Enter>", lambda _e: paint(True))
+            wdg.bind("<Leave>", lambda _e: paint(False))
+        return {"paint": paint, "badge": badge}
+
+    # ------------------------------------------------------------------ navigation and refresh
+    def show(self, name: str, keep_scroll: bool = False):
+        self.screen = name
+        for item in self._nav.values():
+            item["paint"]()
+        self._render(keep_scroll)
+
+    def refresh(self, force: bool = False):
+        snap = api.snapshot(self.home)
+        changed = snap["fingerprint"] != self.snap["fingerprint"]
+        self.snap = snap
+        if changed or force:
+            self._render(keep_scroll=True)
+        else:
+            self._chrome()
+
+    def _poll(self):
+        try:
+            self.refresh()
+        finally:
+            self.root.after(2000, self._poll)
+
+    def _chrome(self):
+        """The parts outside the screen: sidebar badges and the state at the bottom left."""
+        s = self.snap
+        crit, opened = s["open_critical"], s["open_flags"]
+        badge = self._nav["flags"]["badge"]
+        badge.configure(text=str(opened) if opened else "", fg=ui.LEVEL["critical"] if crit else ui.LEVEL["warning"])
+        if not s["ok"]:
+            word, color = "Waiting", ui.LEVEL["off"]
+        elif s["paused"]:
+            word, color = "Paused", ui.LEVEL["warning"]
+        elif s["stale"]:
+            word, color = "Not looking", ui.LEVEL["critical"]
+        else:
+            word, color = "Watching", ui.ACCENT
+        self._foot_dot.configure(image=ui.dot_image(self.root, px(16), color, ui.SIDE, ui.mix(ui.SIDE, color, 0.25)))
+        self._foot_state.configure(text=word)
+        self._foot_when.configure(text=f"Last look {s['looked_words']}\nSmith {s['version']}")
+
+    def _render(self, keep_scroll: bool = False):
+        pos = self.scroll.canvas.yview()[0] if keep_scroll else 0.0
+        for child in self.scroll.body.winfo_children():
+            child.destroy()
+        for child in self._actions.winfo_children():
+            child.destroy()
+        self._chrome()
+        title = next(t for n, t, _g in SCREENS if n == self.screen)
+        self._title.configure(text=title)
+        getattr(self, "_screen_" + self.screen)(self.scroll.body)
+        tk.Frame(self.scroll.body, bg=ui.BG, height=px(20)).pack()
+        self.root.update_idletasks()
+        self.scroll.canvas.yview_moveto(pos)
+
+    def _wheel(self, event):
+        if isinstance(event.widget, tk.Text):
+            return
+        self.scroll.wheel(event.delta)
+
+    def toast(self, text: str, level: str = "ok"):
+        self._toast_label.configure(text=text, fg=ui.LEVEL.get(level, ui.MUTED))
+        if self._toast_after:
+            self.root.after_cancel(self._toast_after)
+        self._toast_after = self.root.after(9000, lambda: self._toast_label.configure(text=""))
+
+    # ------------------------------------------------------------------ small builders
+    def _section(self, parent, text, note=""):
+        row = tk.Frame(parent, bg=ui.BG)
+        row.pack(fill="x", pady=(px(22), px(8)))
+        ui.label(row, text.upper(), "cap", ui.MUTED).pack(side="left")
+        if note:
+            ui.label(row, note, "tiny", ui.FAINT).pack(side="right")
+
+    def _card(self, parent, accent=None, pady=5, **kw):
+        card = ui.Card(parent, accent=accent, **kw)
+        card.pack(fill="x", pady=(0, px(pady * 2)))
+        return card
+
+    def _tiles(self, parent, items):
+        grid = tk.Frame(parent, bg=ui.BG)
+        grid.pack(fill="x")
+        for i, (name, value, color) in enumerate(items):
+            grid.columnconfigure(i, weight=1, uniform="tiles")
+            card = ui.Card(grid, pad=14)
+            card.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else px(5), 0 if i == len(items) - 1 else px(5)))
+            ui.label(card.body, str(value), "stat", color).pack(anchor="w")
+            ui.label(card.body, name, "small", ui.MUTED).pack(anchor="w", pady=(px(2), 0))
+
+    def _empty(self, parent, title, text, glyph="ok"):
+        card = self._card(parent, pad=26)
+        ui.glyph(card.body, glyph, ui.ACCENT, "icon_l").pack(anchor="w")
+        ui.label(card.body, title, "h2", ui.STRONG).pack(anchor="w", pady=(px(8), px(2)))
+        ui.label(card.body, text, "body", ui.MUTED, wrap=True).pack(fill="x")
+
+    # ------------------------------------------------------------------ overview
+    def _screen_overview(self, body):
+        s = self.snap
+        verdict, sentence = api.headline(s)
+        self._subtitle.configure(text=time.strftime("%A, %B %d").replace(" 0", " "))
+        ui.Button(self._actions, "Look now", lambda: self.run_job("check"), "primary", "refresh", bg=ui.BG).pack(side="right")
+
+        hero = self._card(body, pad=22)
+        value = int(s["score"].get("value") or 0)
+        color = ui.score_color(value) if s["ok"] else ui.LEVEL["off"]
+        size = px(132)
+        ring = tk.Canvas(hero.body, width=size, height=size, bg=ui.CARD, highlightthickness=0)
+        ring.pack(side="left")
+        ring.create_image(0, 0, anchor="nw", image=ui.ring_image(ring, size, px(11), value / 100 if s["ok"] else 0, color))
+        ring.create_text(size // 2, size // 2 - px(5), text=str(value) if s["ok"] else "–", font=F["num"], fill=ui.STRONG)
+        ring.create_text(size // 2, size // 2 + px(27), text="OF 100", font=F["cap"], fill=ui.MUTED)
+        words = tk.Frame(hero.body, bg=ui.CARD)
+        words.pack(side="left", fill="both", expand=True, padx=(px(26), 0))
+        ui.label(words, "SECURITY SCORE  ·  " + str(s["score"].get("grade", "")).upper(), "cap", color).pack(anchor="w", pady=(px(8), 0))
+        ui.label(words, verdict, "h1", ui.STRONG).pack(anchor="w", pady=(px(4), px(2)))
+        ui.label(words, sentence, "body", ui.TEXT, wrap=True).pack(fill="x")
+        chips = tk.Frame(words, bg=ui.CARD)
+        chips.pack(anchor="w", pady=(px(12), 0))
+        mode_color = ui.ACCENT if s["watch_only"] else ui.LEVEL["warning"]
+        for text, col in ((("Watch-only" if s["watch_only"] else "Fixing on"), mode_color),
+                          ("Discord connected" if "set up" in s["discord"].lower() else "Discord off", ui.LEVEL["info"]),
+                          (f"Looked {s['looked_words']}", ui.MUTED)):
+            ui.Chip(chips, text, col).pack(side="left", padx=(0, px(8)))
+
+        tk.Frame(body, bg=ui.BG, height=px(2)).pack()
+        self._tiles(body, [("Open flags", s["open_flags"], ui.STRONG),
+                           ("Need you now", s["open_critical"], ui.LEVEL["critical"] if s["open_critical"] else ui.STRONG),
+                           ("Accepted by you", s["accepted_flags"], ui.STRONG),
+                           ("Messages today", s["messages_today"], ui.STRONG)])
+
+        self._section(body, "Do next", "most serious and oldest first")
+        if not s["do_next"]:
+            self._empty(body, "Nothing to do", "No open flag needs you right now. Smith keeps watching and tells you in Discord when that changes.")
+        for i, step in enumerate(s["do_next"][:3], 1):
+            col = ui.LEVEL[step["level"]]
+            card = self._card(body, accent=col)
+            top = tk.Frame(card.body, bg=ui.CARD)
+            top.pack(fill="x")
+            ui.Chip(top, api.LEVEL_WORD[step["level"]], col).pack(side="left")
+            ui.label(top, step.get("agent", ""), "small", ui.MUTED).pack(side="left", padx=px(10))
+            if step.get("minutes"):
+                ui.label(top, f"about {int(step['minutes'])} min", "small", ui.MUTED).pack(side="right")
+            ui.label(card.body, f"{i}.  {api.plain(step['title'])}", "h2", ui.STRONG, wrap=True).pack(fill="x", pady=(px(9), px(3)))
+            if step.get("why"):
+                ui.label(card.body, step["why"], "body", ui.MUTED, wrap=True).pack(fill="x")
+            if step.get("do"):
+                ui.label(card.body, step["do"], "body", ui.TEXT, wrap=True).pack(fill="x", pady=(px(6), 0))
+            row = tk.Frame(card.body, bg=ui.CARD)
+            row.pack(fill="x", pady=(px(12), 0))
+            ui.Button(row, "Show details", lambda k=step["key"]: self.open_flag(k), "ghost", "chev", small=True).pack(side="left")
+            ui.Button(row, "I know, stop reminding me", lambda k=step["key"]: self.accept(k), "quiet", "ok", small=True).pack(side="left", padx=px(8))
+
+        self._section(body, "Fleet", f"{len(s['agents'])} agents watched")
+        if s["agents"]:
+            card = self._card(body, pad=10)
+            cols = 3
+            for i in range(cols):
+                card.body.columnconfigure(i, weight=1, uniform="fleet")
+            for i, agent in enumerate(s["agents"]):
+                cell = tk.Frame(card.body, bg=ui.CARD)
+                cell.grid(row=i // cols, column=i % cols, sticky="ew", padx=px(6), pady=px(6))
+                ui.dot(cell, ui.LEVEL[STATE_LEVEL.get(agent["state"], "off")], 8).pack(side="left")
+                ui.label(cell, agent["name"], "bold", ui.STRONG).pack(side="left", padx=(px(6), px(8)))
+                ui.label(cell, STATE_WORD.get(agent["state"], agent["state"]), "small", ui.MUTED).pack(side="left")
+        elif s["paused"]:
+            self._empty(body, "Paused", "Smith is not watching the fleet while it is paused.", "pause")
+
+    # ------------------------------------------------------------------ flags
+    def _screen_flags(self, body):
+        s = self.snap
+        self._subtitle.configure(text="Everything Smith has open, most serious first. Click a flag to read more.")
+        bar = tk.Frame(body, bg=ui.BG)
+        bar.pack(fill="x", pady=(0, px(12)))
+        for key, text in FILTERS:
+            n = len(api.filter_flags(s["flags"], key))
+            ui.Button(bar, f"{text}  {n}", lambda k=key: self.set_filter(k), "primary" if key == self.flag_filter else "ghost",
+                      bg=ui.BG, small=True).pack(side="left", padx=(0, px(8)))
+        rows = api.filter_flags(s["flags"], self.flag_filter)
+        if not rows:
+            what = {"open": "No open flags", "accepted": "Nothing accepted"}.get(self.flag_filter, "Nothing here")
+            self._empty(body, what, "Flags appear here as soon as Smith opens them." if self.flag_filter != "accepted"
+                        else "Flags you accept are kept here, so you can take that back at any time.")
+        for f in rows:
+            self._flag_card(body, f)
+
+    def _flag_card(self, body, f):
+        col = ui.LEVEL[f["level"]] if not f["accepted"] else ui.LEVEL["off"]
+        is_open = f["key"] in self.expanded
+        card = self._card(body, accent=col, pady=4, pad=14)
+        top = tk.Frame(card.body, bg=ui.CARD, cursor="hand2")
+        top.pack(fill="x")
+        chip = ui.Chip(top, "Accepted" if f["accepted"] else api.LEVEL_WORD[f["level"]], col)
+        chip.pack(side="left")
+        agent = ui.label(top, f.get("agent", ""), "small", ui.MUTED)
+        agent.pack(side="left", padx=px(10))
+        arrow = ui.glyph(top, "up" if is_open else "down", ui.MUTED, "icon_s")
+        arrow.pack(side="right")
+        age = ui.label(top, f"open {f['age']}", "small", ui.MUTED)
+        age.pack(side="right", padx=px(10))
+        title = ui.label(card.body, f["title"], "h3", ui.STRONG if not f["accepted"] else ui.TEXT, wrap=True, cursor="hand2")
+        title.pack(fill="x", pady=(px(8), 0))
+        for wdg in (top, chip, agent, arrow, age, title):
+            wdg.bind("<Button-1>", lambda _e, k=f["key"]: self.toggle(k))
+        if not is_open:
+            return
+        if f.get("accepted_words"):
+            ui.label(card.body, f["accepted_words"].capitalize() + ".", "small", ui.MUTED).pack(anchor="w", pady=(px(6), 0))
+        if f.get("why"):
+            ui.label(card.body, "WHY IT MATTERS", "cap", ui.MUTED).pack(anchor="w", pady=(px(12), px(2)))
+            ui.label(card.body, f["why"], "body", ui.TEXT, wrap=True).pack(fill="x")
+        if f.get("do"):
+            ui.label(card.body, "WHAT TO DO", "cap", ui.MUTED).pack(anchor="w", pady=(px(12), px(2)))
+            mins = f"  (about {int(f['minutes'])} minutes)" if f.get("minutes") else ""
+            ui.label(card.body, f["do"] + mins, "body", ui.TEXT, wrap=True).pack(fill="x")
+        if f.get("detail") or f.get("where"):
+            ui.label(card.body, "WHAT SMITH SAW", "cap", ui.MUTED).pack(anchor="w", pady=(px(12), px(4)))
+            text = (f.get("detail") or "") + (("\nSeen in: " + api.plain(f["where"])) if f.get("where") else "")
+            box = ui.Card(card.body, fill=ui.FIELD, border=ui.LINE, bg=ui.CARD, radius=8, pad=10)
+            box.pack(fill="x")
+            ui.label(box.body, text.strip(), "mono", "#a9c4ad", wrap=True).pack(fill="x")
+        row = tk.Frame(card.body, bg=ui.CARD)
+        row.pack(fill="x", pady=(px(14), px(2)))
+        if f["accepted"]:
+            ui.Button(row, "Take back", lambda k=f["key"]: self.take_back(k), "ghost", "undo", small=True).pack(side="left")
+        else:
+            ui.Button(row, "I know, stop reminding me", lambda k=f["key"]: self.accept(k), "primary", "ok", small=True).pack(side="left")
+            ui.Button(row, "Quiet for 30 days", lambda k=f["key"]: self.accept(k, 30), "ghost", "clock", small=True).pack(side="left", padx=px(8))
+            ui.Button(row, "Quiet for 7 days", lambda k=f["key"]: self.accept(k, 7), "ghost", "clock", small=True).pack(side="left")
+
+    def set_filter(self, key):
+        self.flag_filter = key
+        self._render()
+
+    def toggle(self, key):
+        self.expanded.symmetric_difference_update({key})
+        self._render(keep_scroll=True)
+
+    def open_flag(self, key):
+        self.expanded.add(key)
+        flag = next((f for f in self.snap["flags"] if f["key"] == key), None)
+        self.flag_filter = "accepted" if flag and flag["accepted"] else "open" if flag and flag["level"] != "info" else "info"
+        self.show("flags")
+
+    def accept(self, key, days=None):
+        flag = next((f for f in self.snap["flags"] if f["key"] == key), None)
+        if flag and flag["level"] == "critical" and not self.confirm(
+                "Accept a critical flag?", "Smith marked this one critical. Accepting it only stops the reminders; "
+                "the risk itself stays until it is fixed.", "Accept anyway"):
+            return
+        ok, words = api.accept(self.home, key, days)
+        self.toast(words, "ok" if ok else "warning")
+        self.refresh(force=True)
+
+    def take_back(self, key):
+        ok, words = api.take_back(self.home, key)
+        self.toast(words, "ok" if ok else "warning")
+        self.refresh(force=True)
+
+    # ------------------------------------------------------------------ fleet
+    def _screen_fleet(self, body):
+        s = self.snap
+        self._subtitle.configure(text="The agents Smith watches, as of the last look.")
+        if not s["agents"]:
+            self._empty(body, "No agents to show", "Smith lists the fleet here after its first finished look."
+                        if not s["paused"] else "Smith is paused, so it is not watching the fleet.", "people")
+            return
+        counts = {}
+        for a in s["agents"]:
+            counts[STATE_LEVEL.get(a["state"], "off")] = counts.get(STATE_LEVEL.get(a["state"], "off"), 0) + 1
+        self._tiles(body, [("Running", counts.get("ok", 0), ui.ACCENT), ("Off by schedule", counts.get("off", 0), ui.STRONG),
+                           ("Need a look", counts.get("warning", 0) + counts.get("critical", 0),
+                            ui.LEVEL["warning"] if counts.get("warning", 0) + counts.get("critical", 0) else ui.STRONG)])
+        tk.Frame(body, bg=ui.BG, height=px(12)).pack()
+        for a in s["agents"]:
+            level = STATE_LEVEL.get(a["state"], "off")
+            card = self._card(body, pady=4, pad=14)
+            top = tk.Frame(card.body, bg=ui.CARD)
+            top.pack(fill="x")
+            ui.dot(top, ui.LEVEL[level], 9).pack(side="left")
+            ui.label(top, a["name"], "h2", ui.STRONG).pack(side="left", padx=(px(8), px(10)))
+            if a["version"]:
+                ui.Chip(top, "v" + a["version"], ui.MUTED).pack(side="left")
+            ui.label(top, STATE_WORD.get(a["state"], a["state"]), "bold", ui.LEVEL[level] if level != "off" else ui.MUTED).pack(side="right")
+            line = a["words"] + (f"  ·  last sign of life {a['age']} ago" if a["age"] and level != "ok" else "")
+            ui.label(card.body, line[:1].upper() + line[1:], "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(6), 0))
+
+    # ------------------------------------------------------------------ activity
+    def _screen_activity(self, body):
+        s = self.snap
+        self._subtitle.configure(text="What Smith has been doing: this week's numbers, its checks and its own log.")
+        week = api.week_words(s)
+        self._tiles(body, [(name, value, ui.STRONG) for name, value in week[:4]])
+        self._section(body, "Checks", "average time per look")
+        if s["checks"]:
+            card = self._card(body, pad=16)
+            longest = max(c["avg_s"] for c in s["checks"]) or 1.0
+            for c in sorted(s["checks"], key=lambda c: -c["avg_s"]):
+                row = tk.Frame(card.body, bg=ui.CARD)
+                row.pack(fill="x", pady=px(3))
+                ui.label(row, c["name"], "body", ui.TEXT, width=11).pack(side="left")
+                ui.label(row, (f"{c['fails']} failed  " if c["fails"] else "") + f"{c['avg_s'] * 1000:,.0f} ms", "small",
+                         ui.LEVEL["warning"] if c["fails"] else ui.MUTED, width=16, anchor="e").pack(side="right")
+                bar = tk.Canvas(row, height=px(8), bg=ui.CARD, highlightthickness=0)
+                bar.pack(side="left", fill="x", expand=True, padx=px(10))
+                share = max(0.012, c["avg_s"] / longest)
+                bar.bind("<Configure>", lambda e, b=bar, sh=share, bad=bool(c["fails"]): self._bar(b, e.width, sh, bad))
+        else:
+            self._empty(body, "No numbers yet", "Check timings appear after Smith's first finished look.", "clock")
+        self._section(body, "Smith's log", "newest at the bottom")
+        lines = api.log_tail(self.home, 160)
+        card = self._card(body, fill=ui.FIELD, pad=12)
+        text = tk.Text(card.body, height=18, bg=ui.FIELD, fg="#a9c4ad", font=F["mono"], bd=0, highlightthickness=0, wrap="none",
+                       insertbackground=ui.FIELD, selectbackground=ui.ACCENT_DIM, selectforeground=ui.STRONG, padx=0, pady=0)
+        text.pack(fill="x")
+        text.tag_configure("critical", foreground=ui.LEVEL["critical"])
+        text.tag_configure("warning", foreground=ui.LEVEL["warning"])
+        text.tag_configure("cleared", foreground=ui.ACCENT)
+        text.tag_configure("dim", foreground=ui.FAINT)
+        for line in lines or ["The log is empty."]:
+            tag = "critical" if " CRITICAL " in line or " ERROR " in line else "warning" if " WARNING " in line else \
+                "cleared" if " CLEARED " in line else "dim" if " done" in line and "Look " in line else ""
+            text.insert("end", line + "\n", tag)
+        text.configure(state="disabled")
+        text.see("end")
+
+    def _bar(self, canvas, width, share, bad):
+        canvas.delete("all")
+        h = px(8)
+        canvas.create_line(h // 2, h // 2, max(h, width - h // 2), h // 2, fill=ui.LINE, width=h, capstyle="round")
+        canvas.create_line(h // 2, h // 2, max(h // 2 + 1, int((width - h) * share) + h // 2), h // 2,
+                           fill=ui.LEVEL["warning"] if bad else ui.ACCENT, width=h, capstyle="round")
+
+    # ------------------------------------------------------------------ controls
+    def _screen_controls(self, body):
+        s = self.snap
+        self._subtitle.configure(text="Run a look, pause Smith or change how much it may do. Nothing here touches another agent.")
+
+        def action(title, text, button, command, kind="ghost", glyph=None, accent=None):
+            card = self._card(body, accent=accent, pady=4)
+            side = tk.Frame(card.body, bg=ui.CARD)
+            side.pack(side="right", padx=(px(16), 0))
+            btn = ui.Button(side, button, command, kind, glyph)
+            btn.pack()
+            if self.busy:
+                btn.set_enabled(False)
+            ui.label(card.body, title, "h3", ui.STRONG).pack(anchor="w")
+            ui.label(card.body, text, "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(3), 0))
+
+        action("Look now", "Runs every check and shows what Smith sees right now. Posts nothing and changes nothing.",
+               "Look now", lambda: self.run_job("check"), "primary", "refresh")
+        if s["paused"]:
+            action("Smith is paused", "It checks and posts nothing until you resume it.", "Resume",
+                   lambda: self.set_paused(False), "primary", "play", accent=ui.LEVEL["warning"])
+        else:
+            action("Pause Smith", "Stops all checking and posting until you resume. Use it while you rebuild the fleet.",
+                   "Pause", lambda: self.set_paused(True), "ghost", "pause")
+        if s["watch_only"]:
+            action("Mode: watch-only", "Smith only watches and tells you. Switching fixing on lets it put a short list of things "
+                   "right by itself (each with an undo); it can still never trade or touch a login.",
+                   "Switch fixing on", lambda: self.set_mode(False), "ghost", "wrench")
+        else:
+            action("Mode: fixing on", "Smith may put a short list of things right by itself, each with an undo.",
+                   "Back to watch-only", lambda: self.set_mode(True), "primary", "eye", accent=ui.LEVEL["warning"])
+        action("Approve startup items", "Tells Smith that the startup scripts and self-starting programs are fine as they are now. "
+               "Do this after you (or Claude) changed them on purpose.", "Approve", self.approve, "ghost", "ok")
+        action("Self-check", "Smith tests its own setup: settings, folders, Discord and the Windows task.",
+               "Run self-check", lambda: self.run_job("doctor"), "ghost", "health")
+        action("Send a test message", "Posts one test line to your #smith Discord channel to prove the connection works.",
+               "Send test", lambda: self.run_job("test-alert", confirm=("Send a test message?",
+                                                                       "One short test line is posted to your Discord channel.", "Send")),
+               "ghost", "send")
+
+        self._section(body, "Result", self.output[0])
+        card = self._card(body, fill=ui.FIELD, pad=12)
+        lines = self.output[1].splitlines() or [""]
+        text = tk.Text(card.body, height=max(4, min(22, len(lines) + 1)), bg=ui.FIELD, fg="#a9c4ad", font=F["mono"], bd=0,
+                       highlightthickness=0, wrap="word", selectbackground=ui.ACCENT_DIM, selectforeground=ui.STRONG, padx=0, pady=0)
+        text.pack(fill="x")
+        text.insert("end", ("Working, this takes a few seconds ..." if self.busy else self.output[1]))
+        text.configure(state="disabled")
+
+    def run_job(self, job: str, confirm=None):
+        if self.busy:
+            self.toast("One thing at a time: wait for the current job to finish.", "warning")
+            return
+        if confirm and not self.confirm(*confirm):
+            return
+        names = {"check": "Look now", "doctor": "Self-check", "test-alert": "Test message"}
+        self.busy = job
+        self.toast(f"{names.get(job, job)} is running ...", "info")
+        self.show("controls")
+
+        def work():
+            code, words = api.run_job(self.home, job)
+            self.jobs.put((job, code, words))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _drain(self):
+        try:
+            while True:
+                job, code, words = self.jobs.get_nowait()
+                names = {"check": "Look now", "doctor": "Self-check", "test-alert": "Test message"}
+                self.busy = ""
+                self.output = (f"{names.get(job, job)}  ·  {time.strftime('%H:%M:%S')}", words)
+                self.toast(f"{names.get(job, job)} finished." if code == 0 else f"{names.get(job, job)} reported a problem.",
+                           "ok" if code == 0 else "warning")
+                self.snap = api.snapshot(self.home)
+                if self.screen == "controls":
+                    self._render()
+                    self.scroll.canvas.yview_moveto(1.0)
+        except queue.Empty:
+            pass
+        self.root.after(200, self._drain)
+
+    def set_paused(self, paused: bool):
+        if paused and not self.confirm("Pause Smith?", "While paused, Smith checks nothing and posts nothing. "
+                                       "You can resume here at any time.", "Pause"):
+            return
+        self.toast(api.set_paused(self.home, paused), "warning" if paused else "ok")
+        self.refresh(force=True)
+
+    def set_mode(self, watch_only: bool):
+        if not watch_only and not self.confirm(
+                "Switch fixing on?", "Smith will then put a short list of things right by itself, such as moving stray key "
+                "copies into its quarantine. Every fix can be undone. It can never trade or touch a login.", "Switch fixing on"):
+            return
+        try:
+            self.toast(api.set_watch_only(self.home, watch_only), "ok")
+        except Exception as exc:
+            self.toast(f"The mode was not changed: {exc}", "warning")
+        self.refresh(force=True)
+
+    def approve(self):
+        if not self.confirm("Approve startup items?", "Smith will treat every startup script and self-starting program as fine "
+                            "the way it is right now. Only do this if you know why they changed.", "Approve"):
+            return
+        try:
+            words = api.approve_startup(self.home)
+        except Exception as exc:
+            words = f"Nothing was approved: {type(exc).__name__}"
+        self.output = (f"Approve startup items  ·  {time.strftime('%H:%M:%S')}", words)
+        self.toast(words, "ok")
+        self._render(keep_scroll=True)
+
+    # ------------------------------------------------------------------ about
+    def _screen_about(self, body):
+        s = self.snap
+        self._subtitle.configure(text="Where things are and how to get help.")
+        card = self._card(body)
+        ui.label(card.body, f"Smith {__version__}", "h2", ui.STRONG).pack(anchor="w")
+        ui.label(card.body, "Your personal security agent. It watches the agent fleet on this PC, tells you in plain words what "
+                 "needs you, and never trades, approves or opens a key.", "body", ui.MUTED, wrap=True).pack(fill="x", pady=(px(4), px(12)))
+        row = tk.Frame(card.body, bg=ui.CARD)
+        row.pack(fill="x")
+        code = Path(__file__).resolve().parents[2]
+        ui.Button(row, "User guide", lambda: self.open_path(code / "USER_GUIDE.txt"), "primary", "doc").pack(side="left")
+        ui.Button(row, "Smith folder", lambda: self.open_path(self.home), "ghost", "folder").pack(side="left", padx=px(8))
+        ui.Button(row, "Log folder", lambda: self.open_path(self.home / "logs"), "ghost", "folder").pack(side="left")
+        self._section(body, "Details")
+        card = self._card(body)
+        for name, value in (("Version running the looks", s["version"]), ("Smith folder", s["home"]),
+                            ("Looks so far", f"{s['looks_total']:,}"), ("Discord", s["discord"] or "not set up"),
+                            ("Mode", s["mode"]), ("Messages waiting", str(s["messages_waiting"]))):
+            row = tk.Frame(card.body, bg=ui.CARD)
+            row.pack(fill="x", pady=px(3))
+            ui.label(row, name, "body", ui.MUTED, width=26).pack(side="left")
+            ui.label(row, value, "body", ui.TEXT, wrap=True).pack(side="left", fill="x", expand=True)
+        self._section(body, "Keyboard")
+        card = self._card(body)
+        for keys, what in (("Ctrl + 1 to 6", "Switch between the screens"), ("F5", "Read Smith's newest look again"),
+                           ("Mouse wheel", "Scroll")):
+            row = tk.Frame(card.body, bg=ui.CARD)
+            row.pack(fill="x", pady=px(3))
+            ui.label(row, keys, "bold", ui.TEXT, width=26).pack(side="left")
+            ui.label(row, what, "body", ui.MUTED).pack(side="left")
+
+    def open_path(self, path):
+        try:
+            os.startfile(str(path))              # Explorer for a folder, Notepad for the guide
+        except (OSError, AttributeError) as exc:
+            self.toast(f"Could not open {path}: {type(exc).__name__}", "warning")
+
+    # ------------------------------------------------------------------ a small dark yes/no window
+    def confirm(self, title: str, text: str, yes: str = "Yes") -> bool:
+        if not self.root.winfo_viewable():
+            return False
+        answer = {"yes": False}
+        win = tk.Toplevel(self.root, bg=ui.BG)
+        win.title(title)
+        win.transient(self.root)
+        win.resizable(False, False)
+        frame = tk.Frame(win, bg=ui.BG)
+        frame.pack(padx=px(24), pady=px(22))
+        ui.label(frame, title, "h2", ui.STRONG).pack(anchor="w")
+        tk.Label(frame, text=text, font=F["body"], fg=ui.TEXT, bg=ui.BG, justify="left", anchor="w",
+                 wraplength=px(400)).pack(anchor="w", pady=(px(8), px(18)))
+        row = tk.Frame(frame, bg=ui.BG)
+        row.pack(fill="x")
+
+        def close(value):
+            answer["yes"] = value
+            win.destroy()
+
+        ui.Button(row, yes, lambda: close(True), "primary", bg=ui.BG).pack(side="right")
+        cancel = ui.Button(row, "Cancel", lambda: close(False), "ghost", bg=ui.BG)
+        cancel.pack(side="right", padx=px(8))
+        win.bind("<Escape>", lambda _e: close(False))
+        win.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
+        win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        ui.dark_window(win)
+        win.grab_set()
+        cancel.focus_set()
+        self.root.wait_window(win)
+        return answer["yes"]
+
+    def run(self):
+        self.root.mainloop()
+
+
+def main(home, start: str = "overview") -> int:
+    if already_open():
+        return 0
+    try:
+        App(home, start).run()
+    except Exception:
+        # Started without a console (pythonw), so a problem would be invisible: keep it and say where it is.
+        import traceback
+        from smith.store import HomeStore
+        from smith.util import redact
+        path = HomeStore(home).append_line(time.strftime("%Y-%m-%d %H:%M:%S ") + redact(traceback.format_exc()),
+                                           "logs", "app_error.log")
+        try:
+            from tkinter import messagebox
+            messagebox.showerror(TITLE, f"The Smith app ran into a problem and closed.\n\nThe details are in:\n{path}")
+        except Exception:
+            pass
+        return 1
+    return 0

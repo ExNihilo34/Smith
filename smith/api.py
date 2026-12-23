@@ -1,0 +1,285 @@
+"""What Smith's desktop app may ask for (new in 3.0.0). No window code here, so every line can be tested.
+
+The app reads data\\status.json (already redacted by the engine) and changes only what the owner clicks:
+accept a flag or take that back (data\\triage.json), pause or resume (the PAUSED file), the watch-only switch
+(one line of config.toml) and the approval of startup scripts. Longer jobs (look now, self-check, test message)
+run the same commands the .bat files run, as a hidden child program, and hand back their words.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from smith import __version__, advice, config, engine, triage, util
+from smith.store import HomeStore
+
+LEVELS = ("critical", "warning", "info")
+LEVEL_WORD = {"critical": "Look now", "warning": "Worth a look", "info": "For your information"}
+STALE_S = 600                      # no finished look for this long: the app says so instead of showing old news
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+JOBS = {                           # the only commands the app can start
+    "check": ("check",),
+    "doctor": ("doctor",),
+    "test-alert": ("test-alert",),
+    "tick": ("tick",),
+}
+
+
+# ---------------------------------------------------------------------------- reading
+def snapshot(home, now: float | None = None) -> dict:
+    """Everything one screen refresh needs. Never raises: a missing or half-written file gives an empty picture.
+
+    What the owner accepted a moment ago is applied here at once (the engine only learns of it at its next look),
+    so the score, the counts and "do next" answer a click immediately.
+    """
+    now = time.time() if now is None else now
+    store = HomeStore(home)
+    status = util.read_json(store.path("data", "status.json"))
+    ok = util.is_dict(status)
+    status = dict(status) if ok else {}
+    accepted = engine.load_accepted(store)
+    flags = []
+    for raw in _list(status.get("flags")):
+        if not util.is_dict(raw) or not raw.get("key"):
+            continue
+        f = dict(raw)
+        f["level"] = f.get("level") if f.get("level") in LEVELS else "info"
+        f["count"] = int(f.get("count") or 1)
+        f["accepted"] = triage.is_accepted(accepted, f["key"], f["level"], f["count"], now)
+        tip = advice.for_key(f["key"])
+        f.setdefault("why", tip.get("why", ""))
+        if not f.get("do"):
+            f["do"] = tip.get("do", "")
+        f["since_ts"] = util.parse_iso(f.get("since")) or now
+        f["age"] = util.age_words(now - f["since_ts"])
+        f["title"] = plain(f.get("title"))
+        f["detail"] = plain(f.get("detail"))
+        if f["accepted"]:
+            until = (accepted.get(f["key"]) or {}).get("until")
+            f["accepted_words"] = ("accepted until " + time.strftime("%b %d", time.localtime(until))) if until \
+                else "accepted until it grows or gets worse"
+        flags.append(f)
+    order = {lv: i for i, lv in enumerate(LEVELS)}
+    flags.sort(key=lambda f: (1 if f["accepted"] else 0, order[f["level"]], f["since_ts"]))
+    as_open = {f["key"]: {"level": f["level"], "count": f["count"], "accepted": f["accepted"], "agent": f.get("agent", ""),
+                          "title": f["title"], "first_seen": f["since_ts"]} for f in flags}
+    live = [f for f in flags if not f["accepted"]]
+    looked = util.parse_iso(status.get("time"))
+    age = (now - looked) if looked else None
+    agents = []
+    for name, info in sorted(_dict(status.get("agents")).items()):
+        if util.is_dict(info):
+            agents.append({"name": name, "state": str(info.get("state") or "?"), "version": str(info.get("version") or ""),
+                           "words": plain(info.get("words")), "age": util.age_words(info.get("heartbeat_age_s"))
+                           if info.get("heartbeat_age_s") is not None else ""})
+    checks = [{"name": name, "avg_s": float(rec.get("avg_s") or 0), "fails": int(rec.get("fails") or 0)}
+              for name, rec in sorted(_dict(status.get("checks")).items()) if util.is_dict(rec)]
+    return {
+        "ok": ok,
+        "home": str(store.home),
+        "version": str(status.get("version") or __version__),
+        "app_version": __version__,
+        "looked_ts": looked,
+        "looked_age_s": age,
+        "looked_words": (util.age_words(age) + " ago") if age is not None else "never",
+        "stale": age is None or age > STALE_S,
+        "paused": store.exists("PAUSED"),
+        "watch_only": bool(status.get("watch_only", True)),
+        "mode": str(status.get("watching") or "watch-only"),
+        "score": triage.score(as_open) if ok else {"value": 0, "grade": "unknown", "counted": 0},
+        "do_next": triage.do_next(as_open, now, limit=5),
+        "flags": flags,
+        "open_flags": len([f for f in live if f["level"] != "info"]),
+        "open_critical": len([f for f in live if f["level"] == "critical"]),
+        "open_info": len([f for f in live if f["level"] == "info"]),
+        "accepted_flags": len(flags) - len(live),
+        "agents": agents,
+        "checks": checks,
+        "week": status.get("week") if util.is_dict(status.get("week")) else {},
+        "discord": plain(status.get("discord")),
+        "messages_today": int(status.get("messages_today") or 0),
+        "messages_waiting": int(status.get("messages_waiting") or 0),
+        "looks_total": int(status.get("looks_total") or 0),
+        "fingerprint": (util.mtime(store.path("data", "status.json")), util.mtime(store.path("data", "triage.json")),
+                        store.exists("PAUSED")),
+    }
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value) -> list:
+    return value if isinstance(value, list) else []
+
+
+def plain(text) -> str:
+    """Discord marks taken out, for showing in a window."""
+    return str(text if text is not None else "").replace("**", "").replace("`", "")
+
+
+def headline(snap: dict) -> tuple[str, str]:
+    """(short verdict, one calm sentence) for the top of the overview."""
+    if not snap.get("ok"):
+        return "Waiting for Smith", "Smith has not finished a look yet. The first one comes within two minutes of starting."
+    if snap.get("paused"):
+        return "Paused", "Smith is paused and is not checking anything. Resume it under Controls."
+    if snap.get("stale"):
+        return "Not looking", f"The last finished look was {snap['looked_words']}. Smith's Windows task may be off."
+    crit, warn = snap["open_critical"], snap["open_flags"] - snap["open_critical"]
+    if crit:
+        return "Needs you now", f"{count_words(crit, 'thing needs', 'things need')} you now" + \
+            (f", and {count_words(warn, 'more is', 'more are')} worth a look." if warn else ".")
+    if warn:
+        return "Worth a look", f"Nothing urgent. {count_words(warn, 'thing is', 'things are')} worth a look when you have time."
+    return "All clear", "Nothing needs you. Smith keeps watching."
+
+
+def count_words(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def filter_flags(flags: list, which: str) -> list:
+    if which == "accepted":
+        return [f for f in flags if f["accepted"]]
+    if which in LEVELS:
+        return [f for f in flags if f["level"] == which and not f["accepted"]]
+    if which == "open":
+        return [f for f in flags if not f["accepted"] and f["level"] != "info"]
+    return list(flags)
+
+
+def log_tail(home, lines: int = 200) -> list[str]:
+    """The newest lines of Smith's own log, redacted once more, oldest first."""
+    path = HomeStore(home).path("logs", "smith.log")
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            fh.seek(max(0, size - 200_000))
+            text = fh.read().decode("utf-8", errors="replace")
+    except OSError:
+        return []
+    rows = text.splitlines()
+    if size > 200_000:
+        rows = rows[1:]
+    return [util.redact(plain(r)) for r in rows[-lines:]]
+
+
+def week_words(snap: dict) -> list[tuple[str, str]]:
+    wk = snap.get("week") or {}
+    return [("Looks this week", f"{int(wk.get('looks') or 0):,}"), ("Flags opened", str(int(wk.get("opened") or 0))),
+            ("Flags cleared", str(int(wk.get("cleared") or 0))), ("Messages posted", str(int(wk.get("posted") or 0))),
+            ("Reminders", str(int(wk.get("repeats") or 0)))]
+
+
+# ---------------------------------------------------------------------------- changing (only on the owner's click)
+def _open_record(store: HomeStore, key: str) -> dict | None:
+    status = util.read_json(store.path("data", "status.json"))
+    for f in _list(status.get("flags")) if util.is_dict(status) else []:
+        if util.is_dict(f) and f.get("key") == key:
+            return f
+    return None
+
+
+def accept(home, key: str, days: float | None = None, now: float | None = None) -> tuple[bool, str]:
+    store = HomeStore(home)
+    now = time.time() if now is None else now
+    rec = _open_record(store, key)
+    if rec is None:
+        return False, "That flag is no longer open. Nothing was changed."
+    if days is not None and days <= 0:
+        return False, "The number of days must be more than zero."
+    accepted = engine.load_accepted(store)
+    triage.accept(accepted, key, rec, now, days=days)
+    engine.save_accepted(store, accepted)
+    _log(store, "Owner accepted %s (%s) in the app", key, f"{days:g} days" if days else "until it changes")
+    words = f"Accepted for {days:g} days." if days else "Accepted until it grows or gets more serious."
+    if rec.get("level") == "critical":
+        words += " It is marked critical: this only stops the reminders, the risk is still there."
+    return True, words
+
+
+def take_back(home, key: str) -> tuple[bool, str]:
+    store = HomeStore(home)
+    accepted = engine.load_accepted(store)
+    if key not in accepted:
+        return False, "That flag was not accepted. Nothing was changed."
+    del accepted[key]
+    engine.save_accepted(store, accepted)
+    _log(store, "Owner took back the acceptance of %s in the app", key)
+    return True, "Taken back. It counts again from now."
+
+
+def set_paused(home, paused: bool) -> str:
+    store = HomeStore(home)
+    if paused:
+        store.write_text("Paused in the Smith app on " + time.strftime("%Y-%m-%d %H:%M") + "\n", "PAUSED")
+        _log(store, "Owner paused Smith in the app")
+        return "Smith is paused. It checks and posts nothing until you resume it."
+    store.remove("PAUSED")
+    _log(store, "Owner resumed Smith in the app")
+    return "Smith is watching again. The next look comes within two minutes."
+
+
+def set_watch_only(home, watch_only: bool) -> str:
+    from smith import cli
+    store = HomeStore(home)
+    cli.set_watch_only(store.home, bool(watch_only))
+    cfg, _ = config.load(store.home)
+    _log(store, "Owner set the mode in the app: %s", "watch-only" if config.watch_only(cfg) else "fixing on")
+    return plain(engine.mode_words(cfg))
+
+
+def approve_startup(home) -> str:
+    """Accept the startup scripts and self-starting things as they are now (what approve_smith.bat does)."""
+    from smith import cli
+    from smith.checks import exposure
+    store = HomeStore(home)
+    cfg, _ = config.load(store.home)
+    count = cli._approve(store, Path(cfg["fleet_folder"]))
+    state, _ = engine.load_state(store)
+    n = exposure.approve_autostarts(state)
+    if n:
+        engine.write_state(store, state)
+    _log(store, "Owner approved %d startup script(s) and %d autostart(s) in the app", count, n)
+    if not count and not n:
+        return "Nothing has changed since you last approved. Nothing to do."
+    return f"Approved {count} changed startup script(s) and {n} new thing(s) that start by themselves."
+
+
+def _log(store: HomeStore, text: str, *args) -> None:
+    try:
+        engine.setup_logging(store)
+        engine.log.info(text, *args)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------- longer jobs
+def job_command(home, job: str) -> list[str]:
+    if job not in JOBS:
+        raise ValueError(f"unknown job: {job}")
+    runner = Path(__file__).resolve().parents[1] / "run_smith.py"
+    exe = Path(sys.executable)
+    if exe.name.lower() == "pythonw.exe" and exe.with_name("python.exe").exists():
+        exe = exe.with_name("python.exe")          # pythonw has no output to read
+    return [str(exe), "-B", str(runner), *JOBS[job], "--home", str(HomeStore(home).home)]
+
+
+def run_job(home, job: str, timeout: float = 180) -> tuple[int, str]:
+    """Run one of JOBS hidden and return (exit code, what it said). Called from a worker thread by the app."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    try:
+        done = subprocess.run(job_command(home, job), capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL, env=env)
+    except subprocess.TimeoutExpired:
+        return 1, f"This took longer than {int(timeout)} seconds and was stopped."
+    except OSError as exc:
+        return 1, f"Could not start: {type(exc).__name__}"
+    text = (done.stdout or "") + (("\n" + done.stderr) if done.returncode and done.stderr else "")
+    return done.returncode, util.redact(plain(text)).strip() or "(no words came back)"

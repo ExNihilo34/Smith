@@ -26,12 +26,12 @@ Python 3.11+, standard library only. Current version: see `smith/__init__.py`.
 - A security score (0-100) and a "do next" list with plain advice.
 - `accept` for flags you know about; they come back if they grow or get worse.
 - Reminders back off: 6 hours, a day, three days, then weekly.
-- Its own page: `dashboard.html` (one local file, no internet).
+- Its own native desktop app (`smith/app`, Tk from the standard library; no browser, no internet): `open_smith.bat`.
 
 ## Layout
 
 ```
-smith/            the agent (engine, triage, advice, dashboard, telemetry, checks/)
+smith/            the agent (engine, triage, advice, api, app/, telemetry, checks/)
 tests/            self-tests: python -m unittest discover -s tests -t .
 tools/            install_smith.py (version-free installer), schedule_smith.ps1
 home/             launcher files a version adds to the home folder

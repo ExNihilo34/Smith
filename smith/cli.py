@@ -15,7 +15,7 @@
   setup-rooms give Smith its Discord bot token and Anthropic key, and find the rooms
   accept      (2.0.0) list the open flags; "accept N [DAYS]" = I know, leave it; "accept undo N" takes it back
   advice      (2.0.0) the security score and what to do next, in plain words
-  page        (2.0.0) write dashboard.html again and print where it is
+  app         (3.0.0) open Smith's desktop app (it replaced the browser page of 2.0.0)
   brief       (2.0.0) Smith's own numbers for the weekly iteration
 """
 
@@ -32,7 +32,7 @@ from pathlib import Path
 import re
 import tomllib
 
-from smith import (__version__, advice, agent_schedule, backtest, config, dashboard, engine, fixer, fleetmap, notify,
+from smith import (__version__, advice, agent_schedule, backtest, config, engine, fixer, fleetmap, notify,
                    plans, telemetry, triage, util)
 from smith.store import HomeStore, OutsideHome
 
@@ -606,15 +606,10 @@ def cmd_advice(args) -> int:
     return 0
 
 
-def cmd_page(args) -> int:
-    store = HomeStore(args.home)
-    status = util.read_json(store.path("data", "status.json"))
-    if not util.is_dict(status):
-        _say("Smith has not finished a look yet, so there is nothing to show.")
-        return 1
-    path = store.write_text(dashboard.render(status), "dashboard.html")
-    _say(str(path))
-    return 0
+def cmd_app(args) -> int:
+    """Smith's desktop app (3.0.0). It replaced the browser page of 2.0.0."""
+    from smith.app import window
+    return window.main(args.home, getattr(args, "screen", None) or "overview")
 
 
 def cmd_brief(args) -> int:
@@ -704,7 +699,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("words", nargs="*", default=[])
     p.set_defaults(fn=cmd_accept)
     sub.add_parser("advice", parents=[common], help="the security score and what to do next").set_defaults(fn=cmd_advice)
-    sub.add_parser("page", parents=[common], help="write Smith's own page again").set_defaults(fn=cmd_page)
+    p = sub.add_parser("app", parents=[common], help="open Smith's desktop app")
+    p.add_argument("screen", nargs="?", default="overview")
+    p.set_defaults(fn=cmd_app)
     sub.add_parser("brief", parents=[common], help="Smith's own numbers for the weekly iteration").set_defaults(fn=cmd_brief)
     p = sub.add_parser("backtest", parents=[common], help="the old AnomalyFlagger benchmark")
     p.add_argument("--csv", default=None)

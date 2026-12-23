@@ -16,7 +16,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
-from smith import (__version__, agent_schedule, config, core, dashboard, fleetmap, notify, persona, telemetry,
+from smith import (__version__, agent_schedule, config, core, fleetmap, notify, persona, telemetry,
                    triage, util)
 from smith.store import HomeStore
 
@@ -446,7 +446,7 @@ def summary_text(ctx: Context, hello: bool) -> str:
         lines.append(persona.all_quiet(ctx.cfg))
     known = sum(1 for r in open_flags.values() if r.get("accepted"))
     if known:
-        lines.append(f"Accepted by you and left alone: {known} (see open_smith.bat).")
+        lines.append(f"Accepted by you and left alone: {known} (see the Smith app).")
     lines.append(mode_words(ctx.cfg))
     lines.append(OPEN_RISK)
     notes = ctx.state.get("notes", [])
@@ -565,7 +565,7 @@ def _flag_status(key: str, r: dict, accepted: dict) -> dict:
     out = {"key": key, "agent": r["agent"], "level": r["level"], "title": r["title"], "since": util.iso(r["first_seen"]),
            "count": int(r.get("count") or 1), "accepted": bool(r.get("accepted")),
            "detail": util.clip_lines(util.redact(r.get("detail", "")), 1200), "where": r.get("where", ""),
-           "do": tip.get("do", ""), "minutes": tip.get("minutes")}
+           "do": tip.get("do", ""), "why": tip.get("why", ""), "minutes": tip.get("minutes")}
     acc = accepted.get(key) if r.get("accepted") else None
     if isinstance(acc, dict):
         out["accepted_at"] = util.iso(acc.get("at", 0))
@@ -607,10 +607,7 @@ def write_status(ctx: Context, notifier: notify.Notifier, paused: bool, delivery
     stamp = util.iso(now).replace("+00:00", "+00:00")
     store.write_json({"ts": stamp, "timestamp": stamp, "version": __version__, "pid": os.getpid(),
                       "open_flags": status["open_flags"], "paused": paused}, "health.json")
-    try:                                          # Smith's own page; a problem with it never stops a look
-        store.write_text(dashboard.render(status, now), "dashboard.html")
-    except Exception as exc:
-        log.error("dashboard could not be written: %s", exc)
+    store.remove("dashboard.html")              # 3.0.0: the browser page of 2.0.0 gave way to the desktop app
 
 
 def load_accepted(store: HomeStore) -> dict:

@@ -1,0 +1,76 @@
+# Smith overnight rebuild: progress
+
+Started 2026-12-23 01:15 Pacific. No new runs after 04:15. Finish by 05:00.
+Rule of the night: push to GitHub only once, at the very end. Never force-push.
+
+## Current version
+
+**3.0.0** (run 1). Installed on this PC: see "Installed" below.
+
+## What the past builds taught (studied before run 1)
+
+Worked and is kept:
+- The engine (1.0.0 to 2.0.0): checks emit findings, `decide` compares with open flags, `deliver` posts to Discord.
+  493 self-tests. Watch-only default. Everything Smith writes goes through `HomeStore` (cannot leave its folder).
+- 2.0.0 triage: grouping (24 flags became 6), accept, reminder back-off, score, do-next, advice table.
+- 2.0.0 checks: exposure, leaks, deps. Version-free installer with backup zip, self-test gate and self-undo.
+- Shared #break_room files and the schedule file stay byte-identical with the rest of the fleet.
+
+Broke or was weak:
+- 2.0.0's own page was an HTML file opened in the browser. Read-only, a minute stale, and now not wanted at all.
+- Every action meant a .bat file and typing a number into a console window.
+- Accepting a flag only showed in the numbers after the next look (up to 2 minutes).
+- `data\state.json` is 1.2 MB and is rewritten every 2 minutes.
+- The first full self-test run on 2.0.0 hung because tests reached the real PC (fixed then with SMITH_NO_HOST).
+
+Never finished:
+- The GitHub push of 2.0.0 (blocked on this PC; the code was only committed locally tonight).
+- Ideas listed in ITERATION_LOG.md: key-file permissions check, quieter info flags, a tray icon.
+
+## Team (the Syndicate's roles, played by one engineer)
+
+The Syndicate (C:\AI Agent\Syndicate, read only) is a 28-role office. Roles used here, as review hats:
+Coordinator (scope and order of runs), Researcher (primary sources), Product Designer and Creative Director
+(the look), Producer (the code), Tester (self-tests and on-screen checks), Inspector (requirement by requirement),
+Auditor (secrets and safety), Librarian (versions and backups).
+
+## Sources used
+
+- Microsoft Learn, DWMWINDOWATTRIBUTE (dark title bar, caption and border colour):
+  https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute
+- Microsoft Learn, Support dark and light themes in Win32 apps:
+  https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-windows-themes
+- Python documentation, tkinter (the standard-library native toolkit; Tk 9.0 ships with this Python 3.15).
+
+## Runs
+
+### Run 1: v3.0.0 (rebuild around a native desktop app)
+- New `smith/api.py`: everything the app may read or change, with no window code, fully tested.
+- New `smith/app/` (Tk, standard library): Overview, Flags, Fleet, Activity, Controls, About.
+  Smooth round shapes are computed in Python because Tk draws jagged curves on Windows.
+- Dark title bar in Smith's colours through the Windows DWM call. One window at a time. Sharp on high-DPI screens.
+- Removed `smith/dashboard.py`, `dashboard.html` and the `page` command (no browser page any more).
+- `tools/app_shot.py` takes a PNG of every screen for checking the look.
+- Tests: 20 new in `tests/test_app.py` (api, shapes, the real window built hidden).
+
+## Test results
+
+| Version | Tests | Result |
+|---|---|---|
+| 2.0.0 | 493 | OK |
+| 3.0.0 | see below | |
+
+## Installed
+
+(filled in as installs happen)
+
+## Open problems
+
+(none yet)
+
+## Next ideas
+
+- Look: smoother bars, a trend line for the score, softer hover and press feedback, a tray icon.
+- Ease: search in flags, copy details, desktop shortcut, remember window size and last screen.
+- Speed: state.json is 1.2 MB every 2 minutes; find what fills it.
+- Checks: who can read the live key files (file permissions).
