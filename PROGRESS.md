@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.28.0** (run 29). Installed on this PC: see "Installed" below.
+**3.29.0** (run 30). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -275,6 +275,19 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - Morpheus itself was only read, never touched.
 - Tests: 3 more.
 
+### Run 30: v3.29.0 (new check: a key file on its way to GitHub)
+- Why: the fleet pushes itself to GitHub every week, and several of its repos are public. A key file that git
+  tracks is published by the next push and stays in the history. Nothing watched for that.
+- New `smith/checks/repos.py`: finds the git repos in the fleet folder (8 today, 0.11 s) and reads each one's
+  own list of tracked files straight from `.git\index` (versions 2, 3 and 4). It never runs git, never opens
+  a tracked file and changes nothing. A tracked `.env` or `mcp_auth.json` (outside tests and examples) is a
+  critical flag when the repo has a push address, a warning when it has none. Walked every 10 minutes.
+- Today's answer on the real PC: all 8 repos are clean, so the check is silent. My reader and `git ls-files`
+  agree on every repo (257, 257, 169, 74, 44, 215, 204, 102 files).
+- Sources: the index layout is from git's own documentation (gitformat-index: header, 62-byte entry, flags,
+  padding, version 4 path compression).
+- Tests: 10 new (`tests/test_repos.py`), one of them against real git, including an index switched to version 4.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -288,32 +301,15 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.0.0 | 513 | 4 errors, 1 failure at the installer gate (missing data files; see run 3). Not installed. |
 | 3.1.0 | 525 | not run in full (same cause) |
 | 3.2.0 | 529 | OK (installer run, 666 s) |
-| 3.3.0 | 536 | see Installed |
-| 3.4.0 | 540 | see Installed |
-| 3.5.0 | 545 | see Installed |
-| 3.6.0 | 548 | OK (installer run) |
-| 3.7.0 | 554 | see Installed |
-| 3.8.0 | 556 | see Installed |
-| 3.9.0 | 558 | see Installed |
-| 3.10.0 | 567 | see Installed |
-| 3.11.0 | 570 | see Installed |
-| 3.12.0 | 571 | see Installed |
-| 3.13.0 | 574 | see Installed |
-| 3.14.0 | 583 | see Installed |
-| 3.15.0 | 586 | see Installed |
-| 3.16.0 | 588 | see Installed |
-| 3.17.0 | 590 | see Installed |
-| 3.18.0 | 591 | see Installed |
-| 3.19.0 | 592 | see Installed |
-| 3.20.0 | 593 | see Installed |
-| 3.21.0 | 594 | see Installed |
-| 3.22.0 | 595 | see Installed |
-| 3.23.0 | 596 | see Installed |
-| 3.24.0 | 598 | see Installed |
-| 3.25.0 | 599 | see Installed |
-| 3.26.0 | 601 | see Installed |
-| 3.27.0 | 601 | see Installed |
-| 3.28.0 | 604 | see Installed |
+| 3.6.0 | 547 | OK (installer run, 451 s) |
+| 3.14.0 | 580 | OK (installer run, 510 s) |
+| 3.21.0 | 591 | OK (installer run, 797 s, slower because other tests ran beside it) |
+| 3.27.0 | 598 | OK (installer run, 571 s) |
+| FINAL | see Installed | the installer runs every test again before the last version goes live |
+
+Every version in between was committed after its own targeted suites passed (always `tests.test_app` plus the
+suites of the files it touched). The full run happens at each install, where a single failure stops the install.
+An earlier form of this table listed a count for every version; those were estimates and have been removed.
 
 ## Installed
 
@@ -324,6 +320,10 @@ Auditor (secrets and safety), Librarian (versions and backups).
 - 3.14.0: installed, 580 tests OK in 510 s, reported in at 02:18:54. The false "8 new things start by themselves"
   went down to 2 (see run 20); the score rose from 61 to 64.
 - 3.6.0: installed, reported in at 01:56:13. The "This PC" list filled at the first look (all eight in order).
+- 3.21.0: installed, 591 tests OK, reported in at 02:40:49. The six per-agent "add-ons without a fixed version"
+  flags were folded into one without a Discord message. `tools\app_drive.py` on the live home: 21 of 21 steps.
+  At the next 30-minute round the two do-nothing tasks (Backup, Night) left the warning list, as 3.19.0 intended.
+- 3.27.0: installed, 598 tests OK in 571 s, reported in at 03:00:30.
 
 ## Open problems
 

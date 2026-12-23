@@ -14,6 +14,7 @@ Python 3.11+, standard library only. Current version: see `smith/__init__.py`.
 |---|---|
 | Keys | stray `.env` copies, zips with keys inside, copies of the brokerage login token |
 | Leaks | keys written into logs or typed into scripts (found by shape, never shown) |
+| Repos | a key file that git tracks in a fleet repo, before the next push publishes it (reads `.git/index`, runs nothing) |
 | Exposure | fleet programs that accept connections from other devices |
 | Persistence | new Windows tasks and Run keys, changed startup scripts |
 | Windows | Defender, firewall, UAC, Remote Desktop, update age, Tamper Protection, Guest |

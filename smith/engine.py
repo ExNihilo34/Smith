@@ -209,13 +209,14 @@ def load_state(store: HomeStore) -> tuple[dict, bool]:
 
 
 def all_checks():
-    from smith.checks import (claudia, deps, exposure, heartbeat, leaks, meowth, morpheus, nines_key, security,
+    from smith.checks import (claudia, deps, exposure, heartbeat, leaks, meowth, morpheus, nines_key, repos, security,
                               shared, zapp)
     return [
         ("security", "security", security.run),
         ("exposure", "exposure", exposure.run),      # 2.0.0: listeners, autostarts, Windows settings
         ("leaks", "leaks", leaks.run),               # 2.0.0: keys written into logs and scripts
         ("deps", "deps", deps.run),                  # 2.0.0: add-ons with known security holes
+        ("repos", "repos", repos.run),               # 3.29.0: a key file that git would push to GitHub
         ("heartbeats", None, heartbeat.run),
         ("zapp", "zapp", zapp.run),
         ("meowth", "meowth", meowth.run),

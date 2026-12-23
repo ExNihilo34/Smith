@@ -156,7 +156,7 @@ APPROVE_IN_APP = "press 'These are fine' below"
 FIXABLE_WORDS = ("I fix this kind of thing myself", "I fix the ones I may fix myself")
 
 CHECK_WORDS = {"security": "Key copies and startup scripts", "exposure": "Open doors and autostarts",
-               "leaks": "Keys leaked into files", "deps": "Add-ons with known holes", "shared": "The shared fleet folder",
+               "leaks": "Keys leaked into files", "deps": "Add-ons with known holes", "repos": "Key files on their way to GitHub", "shared": "The shared fleet folder",
                "heartbeats": "Is every agent alive", "heartbeat": "Is every agent alive"}
 
 

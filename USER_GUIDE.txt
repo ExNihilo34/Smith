@@ -1,6 +1,6 @@
 ==============================================================================
                               SMITH - USER GUIDE
-                                Version 3.28.0
+                                Version 3.29.0
           Built by Claude on November 27, 2026, from the owner's words
   "Turn Cerberus into Smith and change to watch-only as default, with the
                     option to turn watch-only off."
@@ -529,6 +529,8 @@ SMITH'S DESKTOP APP (3.0.0; it replaced the browser page of 2.0.0)
   * 3.28.0: while Morpheus waits for a new Robinhood sign-in, Smith keeps
     ONE flag open for it until the sign-in works again. Before, that one
     problem cost about six Discord lines every weekday morning.
+  * 3.29.0: a new check warns before a key file can be pushed to GitHub
+    (see "Key files on their way to GitHub" below).
   * The .bat files still work exactly as before, if you prefer them.
 
 NEW CHECKS: WHAT THE FLEET EXPOSES
@@ -550,6 +552,12 @@ NEW CHECKS: WHAT THE FLEET EXPOSES
     and bot tokens, Anthropic, GitHub, Slack and AWS keys, login tokens,
     private keys). It NEVER shows, stores or logs what it found: only the
     kind, the file and the count. Test folders and _to_delete are skipped.
+  * Key files on their way to GitHub (3.29.0, every 10 minutes): the
+    fleet pushes its own code to GitHub. If git in one of those folders
+    has been told to keep a key file (.env or mcp_auth.json), the next
+    push would publish it for good. Smith reads only the list of file
+    names git keeps; it never opens the files and never runs git. Switch
+    it off with  [repos] enabled = false  in config.toml.
   * Add-ons with known security holes (once a day): the names and version
     numbers of the Python add-ons each agent uses are sent to the public
     OSV database (api.osv.dev). Nothing about you, your keys or your files
@@ -568,6 +576,7 @@ NEW SETTINGS (config.toml; all optional, shown with their built-in values)
               update_age_days = 60
   [leaks]     enabled = true, minutes = 60, budget_s = 15
   [deps]      enabled = true, hours = 24
+  [repos]     enabled = true, every_s = 600
   [security]  startup_list_minutes = 60
 
 WEEKLY ITERATIONS
