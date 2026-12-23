@@ -5,7 +5,7 @@ Rule of the night: push to GitHub only once, at the very end. Never force-push.
 
 ## Current version
 
-**3.16.0** (run 17). Installed on this PC: see "Installed" below.
+**3.17.0** (run 18). Installed on this PC: see "Installed" below.
 
 ## What the past builds taught (studied before run 1)
 
@@ -171,6 +171,14 @@ Auditor (secrets and safety), Librarian (versions and backups).
   queue keeps being read even if showing one answer fails.
 - Tests: 2 more.
 
+### Run 18: v3.17.0 (charts you can read with the mouse)
+- Activity charts: the column under the mouse lights up and the number above the chart changes to that moment
+  ("17  ·  Tue 3 PM"); moving away shows the newest again. New `api.history_when`, `ui.Columns(on_hover=...)`.
+- Considered and dropped: a drive-encryption (BitLocker) row. The only way to ask without administrator rights
+  answered "0" on this PC (Windows 11 Home desktop), which I could not confirm the meaning of from a primary
+  source, and Home has no switch for the owner to act on. A fact Smith cannot stand behind does not go in.
+- Tests: 2 more.
+
 ## Cleanup log
 - 01:59 packed 1.0.0 to 1.1.3 into `C:\AI Agent\Smith\backups` (each zip checked file by file first).
 - `C:\AI Agent\_to_delete\Smith_v3.0.0_attempt_2026-12-23_0134` was put there by the installer when it stopped
@@ -198,6 +206,7 @@ Auditor (secrets and safety), Librarian (versions and backups).
 | 3.14.0 | 583 | see Installed |
 | 3.15.0 | 586 | see Installed |
 | 3.16.0 | 588 | see Installed |
+| 3.17.0 | 590 | see Installed |
 
 ## Installed
 
@@ -215,4 +224,4 @@ Auditor (secrets and safety), Librarian (versions and backups).
 
 - Look: smoother bars, a trend line for the score, softer hover and press feedback, a tray icon.
 - Ease: act on several flags at once, keyboard through the flag list, a tray icon with the score.
-- Checks: who can read the live key files (file permissions); BitLocker / device encryption state.
+- Checks: who can read the live key files (file permissions). Drive encryption only with a reliable source (see run 18).

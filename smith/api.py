@@ -341,10 +341,10 @@ def history(home, days: float = 7, now: float | None = None, buckets: int = 56) 
         if ts is None or ts < start or ts > now + 60:
             continue
         rows.append((ts, row))
-    out = {"open": [], "score": [], "look_s": [], "points": len(rows)}
+    span = (now - start) / buckets
+    out = {"open": [], "score": [], "look_s": [], "points": len(rows), "until": now, "span_s": span}
     if not rows:
         return out
-    span = (now - start) / buckets
     last = {"open": None, "score": None, "look_s": None}
     i = 0
     for b in range(buckets):
@@ -364,6 +364,21 @@ def history(home, days: float = 7, now: float | None = None, buckets: int = 56) 
             if last[key] is not None:
                 out[key].append(last[key])
     return out
+
+
+def history_when(hist: dict, length: int, index: int) -> str:
+    """When column `index` of a history line with `length` columns ends, in words: 'now', 'today 3 PM', 'Tue 3 PM'.
+
+    Every line ends now; a shorter line (the score, which older versions did not write) simply starts later."""
+    back = (length - 1 - index) * float(hist.get("span_s") or 0)
+    if index >= length - 1 or back <= 0:
+        return "now"
+    until = float(hist.get("until") or time.time())
+    then = time.localtime(until - back)
+    hour = time.strftime("%I %p", then).lstrip("0")
+    if time.strftime("%Y%j", then) == time.strftime("%Y%j", time.localtime(until)):
+        return f"today {hour}"
+    return f"{time.strftime('%a', then)} {hour}"
 
 
 PREFS = ("data", "app.json")

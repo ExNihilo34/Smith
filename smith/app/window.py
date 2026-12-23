@@ -817,10 +817,10 @@ class App:
             self._section(body, "Last 7 days", "oldest on the left, now on the right")
             grid = tk.Frame(body, bg=ui.BG)
             grid.pack(fill="x")
-            charts = [("Open flags of every kind", hist["open"], ui.LEVEL["info"], None, lambda v: f"{int(v)} now"),
-                      ("Slowest look", hist["look_s"], ui.ACCENT, None, lambda v: f"{v:.1f} s now")]
+            charts = [("Open flags of every kind", hist["open"], ui.LEVEL["info"], None, lambda v: f"{int(v)}"),
+                      ("Slowest look", hist["look_s"], ui.ACCENT, None, lambda v: f"{v:.1f} s")]
             if len(hist["score"]) >= 2:
-                charts.insert(0, ("Security score", hist["score"], ui.score_color, 100, lambda v: f"{int(v)} now"))
+                charts.insert(0, ("Security score", hist["score"], ui.score_color, 100, lambda v: f"{int(v)}"))
             for i, (name, values, color, top, words) in enumerate(charts):
                 grid.columnconfigure(i, weight=1, uniform="charts")
                 card = ui.Card(grid, pad=14)
@@ -828,8 +828,18 @@ class App:
                 head = tk.Frame(card.body, bg=ui.CARD)
                 head.pack(fill="x", pady=(0, px(10)))
                 ui.label(head, name, "small", ui.MUTED).pack(side="left")
-                ui.label(head, words(values[-1]) if values else "", "small", ui.TEXT).pack(side="right")
-                ui.Columns(card.body, values, color, top=top).pack(fill="x")
+                value = ui.label(head, f"{words(values[-1])} now" if values else "", "small", ui.TEXT)
+                value.pack(side="right")
+
+                def point(index, value=value, values=values, words=words):
+                    """The mouse is over one column: show that moment's number instead of the newest."""
+                    if not value.winfo_exists() or not values:
+                        return
+                    at = len(values) - 1 if index is None else index
+                    value.configure(text=f"{words(values[at])}  ·  {api.history_when(hist, len(values), at)}"
+                                    if index is not None else f"{words(values[-1])} now",
+                                    fg=ui.STRONG if index is not None else ui.TEXT)
+                ui.Columns(card.body, values, color, top=top, on_hover=point).pack(fill="x")
         self._section(body, "Checks", "average time per look")
         if s["checks"]:
             card = self._card(body, pad=16)

@@ -374,6 +374,19 @@ class ConvenienceTests(EngineCase):
         api.accept(self.home, "nines.other", now=NOW)
         self.assertEqual({a["name"]: a for a in api.snapshot(self.home, NOW)["agents"]}["NineS"]["flags"], 1)
 
+    def test_a_chart_column_knows_its_moment(self):
+        until = time.mktime((2026, 12, 23, 15, 30, 0, 0, 0, -1))           # a Wednesday, 3:30 PM here
+        hist = {"until": until, "span_s": 3 * 3600}
+        self.assertEqual(api.history_when(hist, 56, 55), "now")
+        self.assertEqual(api.history_when(hist, 56, 54), "today 12 PM")
+        self.assertEqual(api.history_when(hist, 56, 47), "Tue 3 PM")
+        self.assertEqual(api.history_when(hist, 10, 9), "now", "a shorter line still ends now")
+        self.assertEqual(api.history_when(hist, 10, 8), "today 12 PM")
+        self.assertEqual(api.history_when({}, 5, 2), "now", "no times known: never a wrong one")
+        self.tick(some_flags, NOW)
+        real = api.history(self.home, now=NOW + 60)
+        self.assertEqual((real["until"], real["span_s"]), (NOW + 60, 7 * 86400 / 56))
+
     def test_ages_are_whole_everyday_units(self):
         day = 86400
         for seconds, words in ((0, "just now"), (89, "just now"), (90, "2 minutes"), (60 * 60, "60 minutes"),
@@ -936,6 +949,25 @@ class WindowTests(EngineCase):
             api.run_job = original
         self.assertEqual(app.busy, "")
         self.assertIn("could not be run", app.output[1])
+
+    def test_a_chart_lights_the_column_under_the_mouse_and_reports_it(self):
+        app, _window = self.build()
+        seen = []
+        chart = ui.Columns(app.root, [1, 5, 3, 2], "#336699", on_hover=seen.append)
+        chart.paint(200)
+        self.assertEqual(len(chart._bars), 4)
+        chart.light(1)
+        item, colour = chart._bars[1]
+        self.assertNotEqual(chart.itemcget(item, "fill"), colour, "the column under the mouse is brighter")
+        chart.light(1)                                       # the same column again: no second report
+        chart.light(3)
+        self.assertEqual(chart.itemcget(item, "fill"), colour, "and goes back when the mouse moves on")
+        chart.light(None)
+        self.assertEqual(seen, [1, 3, None])
+        self.assertEqual({chart.itemcget(i, "fill") for i, _c in chart._bars}, {"#336699"})
+        chart.paint(200)                                     # a repaint forgets the lit column without an error
+        chart.light(2)
+        self.assertEqual(seen[-1], 2)
 
     def test_closing_a_hidden_window_saves_nothing(self):
         from smith.app import window

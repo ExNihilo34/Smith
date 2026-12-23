@@ -418,10 +418,36 @@ class Stack(tk.Canvas):
 class Columns(tk.Canvas):
     """A crisp little column chart: one column per value, the newest on the right."""
 
-    def __init__(self, master, values, color=ACCENT, bg=CARD, height=64, top=None):
+    def __init__(self, master, values, color=ACCENT, bg=CARD, height=64, top=None, on_hover=None):
+        """on_hover(index) is called as the mouse moves over a column, on_hover(None) when it leaves."""
         super().__init__(master, height=px(height), bg=bg, highlightthickness=0, bd=0)
-        self.values, self.color, self.top = list(values), color, top
+        self.values, self.color, self.top, self.on_hover = list(values), color, top, on_hover
+        self._bars, self._lit = [], None
         self.bind("<Configure>", lambda e: self.paint(e.width))
+        if on_hover:
+            self.bind("<Motion>", lambda e: self.light(self.index_at(e.x)))
+            self.bind("<Leave>", lambda _e: self.light(None))
+
+    def index_at(self, x) -> int | None:
+        n = len(self._bars)
+        w = self.winfo_width()
+        if not n or w <= 0:
+            return None
+        return max(0, min(n - 1, int(x * n / w)))
+
+    def light(self, index):
+        """Brighten one column (or none) and tell the owner of the chart."""
+        if index == self._lit:
+            return
+        if self._lit is not None and self._lit < len(self._bars):
+            item, col = self._bars[self._lit]
+            self.itemconfigure(item, fill=col)
+        self._lit = index
+        if index is not None and index < len(self._bars):
+            item, col = self._bars[index]
+            self.itemconfigure(item, fill=mix(col, "#ffffff", 0.45))
+        if self.on_hover:
+            self.on_hover(index)
 
     def paint(self, w):
         self.delete("all")
@@ -432,12 +458,13 @@ class Columns(tk.Canvas):
         top = self.top or max(max(self.values), 1)
         gap = px(2) if w / n >= px(5) else 0
         step = w / n
+        self._bars, self._lit = [], None
         for i, v in enumerate(self.values):
             x0 = int(i * step)
             x1 = max(x0 + 1, int((i + 1) * step) - gap)
             y = h - max(px(2), int((h - px(2)) * min(1.0, v / top)))
             col = self.color(v) if callable(self.color) else self.color
-            self.create_rectangle(x0, y, x1, h, fill=col, outline="")
+            self._bars.append((self.create_rectangle(x0, y, x1, h, fill=col, outline=""), col))
 
 
 # ---------------------------------------------------------------------------- controls
